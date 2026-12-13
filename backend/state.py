@@ -94,7 +94,7 @@ class RealtimeState:
                      model_version=batch["model_version"], source_session_id=self.session,
                      source_sequence=event["seq"]) for s, p in batch["predictions"].items()]
 
-    def history(self, station, model, hours):
+    def history(self, station, model, hours, *, extra_forecast_hour=False):
         history = []
         previous = None
         for event in self.events:
@@ -103,7 +103,9 @@ class RealtimeState:
             history.append(dict(time=event["at"], observed=observed, predicted=predicted,
                                 model_version=previous["model_version"] if previous else None))
             previous = event["forecasts"].get(model)
+        if extra_forecast_hour:
+            history = history[-hours:]
         if previous and station in previous["predictions"]:
             history.append(dict(time=next_hour(self.events[-1]["at"]), observed=None,
                                 predicted=previous["predictions"][station], model_version=previous["model_version"]))
-        return history[-hours:]
+        return history if extra_forecast_hour else history[-hours:]

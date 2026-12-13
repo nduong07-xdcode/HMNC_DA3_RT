@@ -1,4 +1,5 @@
 import { timeChart } from "./chart.js";
+import { createNetworkChart } from "./network.js";
 
 const $ = (id) => document.getElementById(id);
 const modelNames = {
@@ -57,7 +58,15 @@ let station = stations[0],
   request;
 let page = "overview";
 let followDefault = true;
+let loadedHours;
 const chart = timeChart($("trend"), $("tip"));
+const networkChart = createNetworkChart(
+  $("network-chart"),
+  $("network-tip"),
+  $("network-legend"),
+  $("export-network"),
+  stations,
+);
 const stationFilter = $("station-filter");
 const stationOptions = $("station-options");
 for (const name of stations) {
@@ -134,20 +143,39 @@ function renderNetwork() {
   const body = $("network");
   body.replaceChildren();
   const checked = stationOptions.querySelectorAll("input:checked");
-  const names = checked.length ? Array.from(checked, (input) => input.value) : stations;
+  const names = checked.length
+    ? Array.from(checked, (input) => input.value)
+    : stations;
+  const showForecast = $("network-forecast").checked;
   $("station-filter-count").textContent =
     names.length === stations.length ? "Tất cả" : names.length + " trạm";
+  $("network-forecast-column").hidden = !showForecast;
+  $("network-forecast-key").hidden = !showForecast;
+  $("network-chart-sub").textContent =
+    names.length +
+    " trạm · " +
+    hours +
+    " giờ quan trắc" +
+    (showForecast ? " · " + modelNames[model] : "");
   for (const name of names) {
     const o = last?.observations.find((o) => o.station === name),
       p = last?.forecasts.find((p) => p.station === name);
     tableRow(body, [
       linkStation(name),
       fmt(o?.pm25),
-      fmt(p?.predicted_pm25),
+      ...(showForecast ? [fmt(p?.predicted_pm25)] : []),
       fmt(o?.temperature) + " °C",
       fmt(o?.wind_speed) + " m/s",
     ]);
   }
+  networkChart({
+    names,
+    showForecast,
+    model,
+    hours,
+    observationTime: last?.source_datetime,
+    history: loadedHours === hours ? last?.network_history || {} : {},
+  });
 }
 function renderRank() {
   const rows = (last?.observations || [])
@@ -292,8 +320,10 @@ async function refresh() {
   const controller = new AbortController();
   request = controller;
   const timeout = setTimeout(() => controller.abort("timeout"), 18000);
+  const requestedHours = hours;
   try {
-    const params = new URLSearchParams({ station, hours });
+    const params = new URLSearchParams({ station, hours: requestedHours });
+    if (page === "stations") params.set("include_network", "true");
     if (!followDefault) params.set("model", model);
     const response = await fetch("/api/v1/dashboard?" + params, {
       signal: controller.signal,
@@ -302,6 +332,7 @@ async function refresh() {
     if (!response.ok) throw new Error(String(response.status));
     const payload = await response.json();
     if (request !== controller) return;
+    loadedHours = requestedHours;
     model = payload.model;
     $("model").value = model;
     $("model-detail").value = model;
@@ -351,6 +382,7 @@ for (const id of ["model", "model-detail"])
     changeSelection();
   };
 stationOptions.onchange = renderNetwork;
+$("network-forecast").onchange = renderNetwork;
 $("station-filter-reset").onclick = () => {
   for (const input of stationOptions.querySelectorAll("input:checked"))
     input.checked = false;
@@ -365,15 +397,24 @@ stationFilter.addEventListener("keydown", (event) => {
     stationFilter.querySelector("summary").focus();
   }
 });
-$("ranges").onclick = (e) => {
-  const b = e.target.closest("button[data-hours]");
-  if (!b) return;
-  hours = Number(b.dataset.hours);
-  for (const item of $("ranges").children)
-    item.setAttribute("aria-pressed", String(item === b));
-  refresh();
-};
-window.addEventListener("hashchange", showPage);
+for (const range of [$("ranges"), $("network-ranges")]) {
+  range.onclick = (event) => {
+    const button = event.target.closest("button[data-hours]");
+    if (!button) return;
+    hours = Number(button.dataset.hours);
+    for (const item of document.querySelectorAll("button[data-hours]"))
+      item.setAttribute(
+        "aria-pressed",
+        String(Number(item.dataset.hours) === hours),
+      );
+    if (page === "stations") renderNetwork();
+    refresh();
+  };
+}
+window.addEventListener("hashchange", () => {
+  showPage();
+  if (page === "stations") refresh();
+});
 showPage();
 render();
 refresh();

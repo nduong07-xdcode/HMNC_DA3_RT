@@ -6,10 +6,23 @@ const hour = new Intl.DateTimeFormat("vi-VN", {
   timeZone: "Asia/Shanghai",
 });
 const number = new Intl.NumberFormat("vi-VN", { maximumFractionDigits: 1 });
+const timestamp = new Intl.DateTimeFormat("vi-VN", {
+  day: "2-digit",
+  month: "2-digit",
+  hour: "2-digit",
+  minute: "2-digit",
+  timeZone: "Asia/Shanghai",
+});
+const overviewTraces = [
+  { key: "observed", color: observedColor, label: "Quan trắc", fill: true },
+  { key: "predicted", color: forecastColor, label: "Dự báo", dashed: true },
+];
 
 export function timeChart(canvas, tip) {
   const ctx = canvas.getContext("2d");
   let series = [],
+    traces = overviewTraces,
+    describe,
     hover = -1;
   const pad = { top: 14, left: 37, right: 13, bottom: 26 };
   const xAt = (i) =>
@@ -26,7 +39,7 @@ export function timeChart(canvas, tip) {
     ctx.scale(ratio, ratio);
     ctx.font = '11px "DM Sans", sans-serif';
     const values = series
-      .flatMap((p) => [p.observed, p.predicted])
+      .flatMap((p) => traces.map(({ key }) => p[key]))
       .filter(Number.isFinite);
     const rawStep = Math.max(1, ...values) / 4;
     const unit = 10 ** Math.floor(Math.log10(rawStep));
@@ -50,6 +63,7 @@ export function timeChart(canvas, tip) {
     }
     ctx.setLineDash([]);
     if (!values.length) {
+      tip.hidden = true;
       ctx.textAlign = "center";
       ctx.fillStyle = "#62736a";
       ctx.fillText("Đang chờ dữ liệu theo giờ", w / 2, h / 2);
@@ -62,16 +76,13 @@ export function timeChart(canvas, tip) {
       ctx.fillStyle = "#607067";
       ctx.fillText(hour.format(new Date(series[i].time)), xAt(i), h - 5);
     }
-    for (const [key, color] of [
-      ["observed", observedColor],
-      ["predicted", forecastColor],
-    ]) {
+    for (const { key, color, dashed, fill: shaded } of traces) {
       let run = [];
       function strokeRun() {
         if (!run.length) return;
         const path = new Path2D();
         run.forEach(([x, y], i) => (i ? path.lineTo(x, y) : path.moveTo(x, y)));
-        if (key === "observed" && run.length > 1) {
+        if (shaded && run.length > 1) {
           const fill = new Path2D(path),
             base = h - pad.bottom;
           fill.lineTo(run.at(-1)[0], base);
@@ -87,7 +98,7 @@ export function timeChart(canvas, tip) {
         ctx.lineWidth = 2.3;
         ctx.lineJoin = "round";
         ctx.lineCap = "round";
-        ctx.setLineDash(key === "predicted" ? [5, 5] : []);
+        ctx.setLineDash(dashed ? [5, 5] : []);
         ctx.stroke(path);
         if (run.length === 1) {
           ctx.beginPath();
@@ -113,11 +124,12 @@ export function timeChart(canvas, tip) {
       ctx.stroke();
       const p = series[hover];
       const val = (v) => (Number.isFinite(v) ? number.format(v) : "—");
-      tip.textContent = [
-        hour.format(new Date(p.time)),
-        "Quan trắc   " + val(p.observed),
-        "Dự báo   " + val(p.predicted),
-      ].join("\n");
+      const details = describe
+        ? describe(p, val)
+        : traces.map(({ key, label }) => label + "   " + val(p[key]));
+      tip.textContent = [timestamp.format(new Date(p.time)), ...details].join(
+        "\n",
+      );
       tip.hidden = false;
       tip.style.left = Math.max(0, Math.min(x + 9, w - tip.offsetWidth)) + "px";
       tip.style.top = "5px";
@@ -143,8 +155,10 @@ export function timeChart(canvas, tip) {
     draw();
   });
   new ResizeObserver(draw).observe(canvas);
-  return (points) => {
+  return (points, { lines = overviewTraces, tooltip } = {}) => {
     series = points;
+    traces = lines;
+    describe = tooltip;
     draw();
   };
 }

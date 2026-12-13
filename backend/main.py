@@ -92,12 +92,18 @@ async def station_forecast(station: str, model: Model = DEFAULT):
 
 
 @app.get("/api/v1/dashboard")
-async def dashboard(station: str = STATIONS[0], model: Model = DEFAULT, hours: int = Query(24, ge=3, le=72)):
+async def dashboard(station: str = STATIONS[0], model: Model = DEFAULT,
+                    hours: int = Query(24, ge=3, le=72), include_network: bool = False):
     check_station(station)
     state = app.state.live
-    return {"status": state.status(), "stations": STATIONS, "default_model": DEFAULT, "model": model,
-            "station": station, **await observations(), "forecasts": state.forecasts(model),
-            "history": state.history(station, model, hours), "metadata": state.metadata.get(model)}
+    snapshot = {"status": state.status(), "stations": STATIONS, "default_model": DEFAULT, "model": model,
+                "station": station, **await observations(), "forecasts": state.forecasts(model),
+                "history": state.history(station, model, hours), "metadata": state.metadata.get(model)}
+    if include_network:
+        snapshot["network_history"] = {
+            name: state.history(name, model, hours, extra_forecast_hour=True) for name in STATIONS
+        }
+    return snapshot
 
 
 for name, module in MODEL_APPS.items():

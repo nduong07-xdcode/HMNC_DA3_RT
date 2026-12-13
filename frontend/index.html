@@ -101,26 +101,83 @@
             <h2>Mạng lưới trạm</h2>
             <p>PM2.5 quan trắc và dự báo một giờ tới · µg/m³</p>
           </div>
-          <details id="station-filter" class="station-filter">
-            <summary class="filter">
-              <i data-icon="pin"></i> Lọc trạm
-              <span id="station-filter-count">Tất cả</span>
-            </summary>
-            <div class="station-filter-menu">
-              <fieldset id="station-options">
-                <legend>Chọn trạm quan trắc</legend>
-              </fieldset>
-              <button id="station-filter-reset" type="button">Hiện tất cả trạm</button>
-            </div>
-          </details>
+          <div class="filters station-actions">
+            <details id="station-filter" class="station-filter">
+              <summary class="filter">
+                <i data-icon="pin"></i> Lọc trạm
+                <span id="station-filter-count">Tất cả</span>
+              </summary>
+              <div class="station-filter-menu">
+                <fieldset id="station-options">
+                  <legend>Chọn trạm quan trắc</legend>
+                </fieldset>
+                <button id="station-filter-reset" type="button">
+                  Hiện tất cả trạm
+                </button>
+              </div>
+            </details>
+            <label class="network-forecast">
+              <input id="network-forecast" type="checkbox" checked /> Dự báo +1h
+            </label>
+            <button
+              id="export-network"
+              class="filter"
+              type="button"
+              title="Tải quan trắc, dự báo và sai số của các trạm đã lọc"
+              disabled
+            >
+              Xuất CSV
+            </button>
+          </div>
         </div>
+        <article class="panel trend comparison">
+          <div class="panel-head">
+            <div>
+              <h3>So sánh PM2.5 theo trạm</h3>
+              <p id="network-chart-sub"></p>
+            </div>
+            <div
+              id="network-ranges"
+              class="segments"
+              aria-label="Khoảng thời gian so sánh"
+            >
+              <button data-hours="12" type="button" aria-pressed="false">
+                12h
+              </button>
+              <button data-hours="24" type="button" aria-pressed="true">
+                24h
+              </button>
+              <button data-hours="48" type="button" aria-pressed="false">
+                48h
+              </button>
+            </div>
+          </div>
+          <div class="legend network-key">
+            <span><i></i>Quan trắc</span>
+            <span id="network-forecast-key"><i></i>Dự báo</span>
+            <small>µg/m³</small>
+          </div>
+          <div
+            id="network-legend"
+            class="network-legend"
+            aria-label="Màu biểu đồ theo trạm"
+          ></div>
+          <div class="chart network-chart">
+            <canvas
+              id="network-chart"
+              role="img"
+              aria-label="So sánh PM2.5 của các trạm theo giờ"
+            ></canvas>
+            <div class="chart-tip" id="network-tip" hidden></div>
+          </div>
+        </article>
         <article class="panel table-wrap">
           <table>
             <thead>
               <tr>
                 <th>Trạm</th>
                 <th>Quan trắc</th>
-                <th>Dự báo +1h</th>
+                <th id="network-forecast-column">Dự báo +1h</th>
                 <th>Nhiệt độ</th>
                 <th>Gió</th>
               </tr>

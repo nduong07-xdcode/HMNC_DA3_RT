@@ -128,6 +128,14 @@ def test_public_api_filter_warmup_and_dashboard(monkeypatch):
         assert client.get("/api/v1/forecasts/Changping").json()["count"] == 0
         payload = client.get("/api/v1/dashboard?station=Dongsi&hours=12").json()
         assert len(payload["history"]) == 12 and payload["history"][-1]["observed"] is None
+        assert "network_history" not in payload
+        payload = client.get("/api/v1/dashboard?station=Dongsi&hours=12&include_network=true").json()
+        series = payload["network_history"]
+        assert len(series) == 12
+        assert len(series["Dongsi"]) == 13 and len(series["Changping"]) == 12
+        assert series["Dongsi"][:-1][0]["time"] == series["Changping"][0]["time"]
+        assert series["Dongsi"][-1]["predicted"] == 21
+        assert series["Dongsi"][-1]["observed"] is None
 
 
 def test_single_origin_dashboard_and_realtime_models(monkeypatch):

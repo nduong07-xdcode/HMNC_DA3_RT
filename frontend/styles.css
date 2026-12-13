@@ -416,7 +416,8 @@ canvas {
   width: 100%;
   display: block;
 }
-#tip {
+#tip,
+.chart-tip {
   position: absolute;
   pointer-events: none;
   background: #173d34;
@@ -426,6 +427,51 @@ canvas {
   padding: 8px 11px;
   box-shadow: 0 3px 10px #19382720;
   white-space: pre-line;
+}
+.comparison {
+  margin-bottom: 16px;
+}
+.network-chart {
+  height: 290px;
+}
+.network-key {
+  margin-top: 12px;
+}
+.network-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 14px;
+  margin-top: 9px;
+  font-size: 12px;
+  color: var(--muted);
+}
+.network-legend span {
+  display: inline-flex;
+  gap: 6px;
+  align-items: center;
+}
+.network-legend i {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+}
+.station-actions {
+  align-items: center;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+}
+.station-actions .network-forecast,
+#export-network {
+  padding: 8px 10px;
+  white-space: nowrap;
+}
+.network-forecast input {
+  accent-color: var(--accent);
+  margin: 0;
+}
+#export-network:disabled {
+  cursor: default;
+  opacity: 0.55;
 }
 .ranking {
   display: flex;
