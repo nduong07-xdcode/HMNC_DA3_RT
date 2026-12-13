@@ -24,11 +24,6 @@ projects:
                 value: "1"
               - key: OPENBLAS_NUM_THREADS
                 value: "1"
-              - key: PUBLIC_URL
-                fromService:
-                  type: web
-                  name: hmnc-da3-rt-rf
-                  envVarKey: RENDER_EXTERNAL_URL
           - name: hmnc-da3-rt-voting
             type: web
             runtime: python
@@ -50,11 +45,6 @@ projects:
                 value: "1"
               - key: OPENBLAS_NUM_THREADS
                 value: "1"
-              - key: PUBLIC_URL
-                fromService:
-                  type: web
-                  name: hmnc-da3-rt-voting
-                  envVarKey: RENDER_EXTERNAL_URL
           - name: hmnc-da3-rt-stacking
             type: web
             runtime: python
@@ -76,11 +66,6 @@ projects:
                 value: "1"
               - key: OPENBLAS_NUM_THREADS
                 value: "1"
-              - key: PUBLIC_URL
-                fromService:
-                  type: web
-                  name: hmnc-da3-rt-stacking
-                  envVarKey: RENDER_EXTERNAL_URL
           - name: hmnc-da3-rt-api
             type: web
             runtime: python
@@ -96,26 +81,21 @@ projects:
                 - shared/**
                 - .python-version
             envVars:
-              - key: PUBLIC_URL
-                fromService:
-                  type: web
-                  name: hmnc-da3-rt-api
-                  envVarKey: RENDER_EXTERNAL_URL
               - key: RANDOM_FOREST_URL
                 fromService:
                   type: web
                   name: hmnc-da3-rt-rf
-                  envVarKey: PUBLIC_URL
+                  envVarKey: RENDER_EXTERNAL_URL
               - key: VOTING_URL
                 fromService:
                   type: web
                   name: hmnc-da3-rt-voting
-                  envVarKey: PUBLIC_URL
+                  envVarKey: RENDER_EXTERNAL_URL
               - key: STACKING_URL
                 fromService:
                   type: web
                   name: hmnc-da3-rt-stacking
-                  envVarKey: PUBLIC_URL
+                  envVarKey: RENDER_EXTERNAL_URL
           - name: hmnc-da3-rt-dashboard
             type: web
             runtime: static
@@ -128,4 +108,4 @@ projects:
                 fromService:
                   type: web
                   name: hmnc-da3-rt-api
-                  envVarKey: PUBLIC_URL
+                  envVarKey: RENDER_EXTERNAL_URL
