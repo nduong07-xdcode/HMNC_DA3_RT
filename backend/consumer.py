@@ -7,6 +7,7 @@ from websockets.asyncio.client import connect
 from websockets.exceptions import WebSocketException
 
 from backend.state import HISTORY
+from models.common.service import PredictionBatch
 from shared.contract import SCHEMA
 
 log = logging.getLogger(__name__)
@@ -20,50 +21,34 @@ async def get_json(client, url, **kwargs):
 
 
 class Consumer:
-    def __init__(self, state, client, source, urls):
+    def __init__(self, state, client, source, predictors):
         self.state = state
         self.client = client
         self.source = source.rstrip("/")
-        self.urls = urls
-        self.queues = {name: asyncio.Queue(maxsize=1) for name in urls}
+        self.predictors = predictors
+        self.queues = {name: asyncio.Queue(maxsize=1) for name in predictors}
 
     def publish(self):
         rows = self.state.feature_batch()
         if not rows:
             return
         key = (self.state.session, self.state.cycle, self.state.sequence)
+        batch = PredictionBatch(schema_version=SCHEMA, rows=rows)
         for queue in self.queues.values():
             if queue.full():
                 queue.get_nowait()
-            queue.put_nowait((key, rows))
+            queue.put_nowait((key, batch))
 
     async def model_worker(self, name):
-        url = self.urls[name].rstrip("/")
-        state = self.state
         while True:
+            identity, batch = await self.queues[name].get()
             try:
-                if name not in state.metadata:
-                    meta = await get_json(self.client, url + "/v1/model", timeout=65)
-                    if meta["schema_version"] != SCHEMA or meta["model"] != name:
-                        raise ValueError("Model contract mismatch")
-                    state.metadata[name] = meta
-                    state.model_status[name] = "ready"
-                identity, rows = await self.queues[name].get()
-                response = await self.client.post(url + "/v1/predict", json={"schema_version": SCHEMA, "rows": rows},
-                                                  timeout=65)
-                response.raise_for_status()
-                result = response.json()
-                if result["model_version"] != state.metadata[name]["version"]:
-                    state.metadata.pop(name)
-                    continue
-                if set(result["predictions"]) != {r["station"] for r in rows}:
-                    raise ValueError("Incomplete prediction batch")
-                state.record(identity, name, result)
-                state.model_status[name] = "ready"
-            except NETWORK_ERRORS as exc:
-                state.model_status[name] = "unavailable"
-                log.warning("%s: %s", name, exc)
-                await asyncio.sleep(3)
+                result = await asyncio.to_thread(self.predictors[name], batch)
+                self.state.record(identity, name, result)
+                self.state.model_status[name] = "ready"
+            except (ValueError, RuntimeError, ArithmeticError):
+                self.state.model_status[name] = "unavailable"
+                log.exception("Prediction failed for %s", name)
 
     async def backfill(self):
         live = await get_json(self.client, self.source + "/api/v1/live")

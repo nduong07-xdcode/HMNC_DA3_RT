@@ -58,7 +58,6 @@ let station = stations[0],
   request;
 let page = "overview";
 let followDefault = true;
-const api = window.FORECAST_API_URL.replace(/\/$/, "");
 const chart = timeChart($("trend"), $("tip"));
 for (const s of stations) $("station").add(new Option(s, s));
 for (const [key, name] of Object.entries(modelNames)) {
@@ -291,7 +290,7 @@ async function refresh() {
   try {
     const params = new URLSearchParams({ station, hours });
     if (!followDefault) params.set("model", model);
-    const response = await fetch(api + "/api/v1/dashboard?" + params, {
+    const response = await fetch("/api/v1/dashboard?" + params, {
       signal: controller.signal,
       cache: "no-store",
     });

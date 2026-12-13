@@ -84,7 +84,7 @@ def test_reconnect_backfills_missing_events_and_handles_new_session():
     async def run():
         nonlocal session, tip
         async with httpx.AsyncClient(transport=httpx.MockTransport(handler)) as client:
-            consumer = Consumer(state, client, "http://source", {"voting": "http://voting"})
+            consumer = Consumer(state, client, "http://source", {"voting": None})
             await consumer.backfill()
             assert [e["seq"] for e in state.events] == list(range(28)) and state.ready == 1
             await consumer.backfill()
@@ -128,3 +128,32 @@ def test_public_api_filter_warmup_and_dashboard(monkeypatch):
         assert client.get("/api/v1/forecasts/Changping").json()["count"] == 0
         payload = client.get("/api/v1/dashboard?station=Dongsi&hours=12").json()
         assert len(payload["history"]) == 12 and payload["history"][-1]["observed"] is None
+
+
+def test_single_origin_dashboard_and_realtime_models(monkeypatch):
+    async def replay(consumer):
+        for i in range(25):
+            consumer.state.append(event(i))
+        consumer.publish()
+
+    monkeypatch.setattr(Consumer, "run", replay)
+    from time import monotonic, sleep
+
+    with TestClient(app) as client:
+        assert client.get("/").status_code == 200
+        assert client.get("/assets/mark.svg").status_code == 200
+        assert "/api/v1/dashboard?" in client.get("/app.js").text
+        batch = {"schema_version": SCHEMA, "rows": populated().feature_batch()}
+        for name in MODEL_NAMES:
+            prefix = f"/models/{name}"
+            assert client.get(prefix + "/openapi.json").status_code == 200
+            pred = client.post(prefix + "/v1/predict", json=batch).json()
+            deadline = monotonic() + 10
+            while True:
+                live = client.get("/api/v1/forecasts/latest", params={"model": name}).json()
+                if live["count"] or monotonic() >= deadline:
+                    break
+                sleep(0.05)
+            forecast, = live["forecasts"]
+            assert forecast["predicted_pm25"] == pred["predictions"][STATION]
+            assert forecast["model_version"] == pred["model_version"]

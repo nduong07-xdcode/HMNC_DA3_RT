@@ -78,4 +78,5 @@ def create_app(name, directory):
         return {"model_version": app.state.meta["version"], "horizon_hours": 1,
                 "predictions": {row.station: round(float(value), 2) for row, value in zip(batch.rows, values)}}
 
+    app.state.predict = predict
     return app

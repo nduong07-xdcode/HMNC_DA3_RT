@@ -3,69 +3,6 @@ projects:
     environments:
       - name: Production
         services:
-          - name: hmnc-da3-rt-rf
-            type: web
-            runtime: python
-            plan: free
-            region: singapore
-            branch: main
-            healthCheckPath: /health
-            buildCommand: pip install -r models/random_forest/requirements.txt
-            startCommand: uvicorn models.random_forest.app:app --host 0.0.0.0 --port $PORT
-            buildFilter:
-              paths:
-                - models/random_forest/**
-                - models/common/**
-                - models/requirements.txt
-                - shared/contract.py
-                - .python-version
-            envVars:
-              - key: OMP_NUM_THREADS
-                value: "1"
-              - key: OPENBLAS_NUM_THREADS
-                value: "1"
-          - name: hmnc-da3-rt-voting
-            type: web
-            runtime: python
-            plan: free
-            region: singapore
-            branch: main
-            healthCheckPath: /health
-            buildCommand: pip install -r models/voting/requirements.txt
-            startCommand: uvicorn models.voting.app:app --host 0.0.0.0 --port $PORT
-            buildFilter:
-              paths:
-                - models/voting/**
-                - models/common/**
-                - models/requirements.txt
-                - shared/contract.py
-                - .python-version
-            envVars:
-              - key: OMP_NUM_THREADS
-                value: "1"
-              - key: OPENBLAS_NUM_THREADS
-                value: "1"
-          - name: hmnc-da3-rt-stacking
-            type: web
-            runtime: python
-            plan: free
-            region: singapore
-            branch: main
-            healthCheckPath: /health
-            buildCommand: pip install -r models/stacking/requirements.txt
-            startCommand: uvicorn models.stacking.app:app --host 0.0.0.0 --port $PORT
-            buildFilter:
-              paths:
-                - models/stacking/**
-                - models/common/**
-                - models/requirements.txt
-                - shared/contract.py
-                - .python-version
-            envVars:
-              - key: OMP_NUM_THREADS
-                value: "1"
-              - key: OPENBLAS_NUM_THREADS
-                value: "1"
           - name: hmnc-da3-rt-api
             type: web
             runtime: python
@@ -73,39 +10,17 @@ projects:
             region: singapore
             branch: main
             healthCheckPath: /health
-            buildCommand: pip install -r backend/requirements.txt
+            buildCommand: pip install -r backend/requirements.txt -r models/requirements.txt
             startCommand: uvicorn backend.main:app --host 0.0.0.0 --port $PORT
             buildFilter:
               paths:
                 - backend/**
+                - models/**
+                - frontend/**
                 - shared/**
                 - .python-version
             envVars:
-              - key: RANDOM_FOREST_URL
-                fromService:
-                  type: web
-                  name: hmnc-da3-rt-rf
-                  envVarKey: RENDER_EXTERNAL_URL
-              - key: VOTING_URL
-                fromService:
-                  type: web
-                  name: hmnc-da3-rt-voting
-                  envVarKey: RENDER_EXTERNAL_URL
-              - key: STACKING_URL
-                fromService:
-                  type: web
-                  name: hmnc-da3-rt-stacking
-                  envVarKey: RENDER_EXTERNAL_URL
-          - name: hmnc-da3-rt-dashboard
-            type: web
-            runtime: static
-            branch: main
-            rootDir: frontend
-            buildCommand: node build.mjs
-            staticPublishPath: ./dist
-            envVars:
-              - key: FORECAST_API_URL
-                fromService:
-                  type: web
-                  name: hmnc-da3-rt-api
-                  envVarKey: RENDER_EXTERNAL_URL
+              - key: OMP_NUM_THREADS
+                value: "1"
+              - key: OPENBLAS_NUM_THREADS
+                value: "1"

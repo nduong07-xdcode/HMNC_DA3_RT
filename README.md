@@ -2,9 +2,9 @@
 
 Ứng dụng dự báo nồng độ PM2.5 sau một giờ cho 12 trạm. Thời gian trên dashboard là giờ quan trắc lịch sử tại Bắc Kinh (UTC+8) được simulator phát lại. Giao diện tiếng Việt, truy cập công khai.
 
-[Mở dashboard trực tuyến](https://hmnc-da3-rt-dashboard.onrender.com) · [Swagger của Forecast API](https://hmnc-da3-rt-api.onrender.com/docs) · [Project trên Render](https://dashboard.render.com/project/prj-dcf7cpfb9u1s738kv250)
+[Mở dashboard trực tuyến](https://hmnc-da3-rt-api.onrender.com) · [Swagger của Forecast API](https://hmnc-da3-rt-api.onrender.com/docs) · [Project trên Render](https://dashboard.render.com/project/prj-dcf7cpfb9u1s738kv250)
 
-Swagger của từng mô hình cho phép kiểm tra metadata và gọi dự báo trực tiếp. [Random Forest](https://hmnc-da3-rt-rf.onrender.com/docs) · [Voting](https://hmnc-da3-rt-voting.onrender.com/docs) · [Stacking](https://hmnc-da3-rt-stacking.onrender.com/docs)
+Swagger của từng mô hình cho phép kiểm tra metadata và gọi dự báo trực tiếp. [Random Forest](https://hmnc-da3-rt-api.onrender.com/models/random_forest/docs) · [Voting](https://hmnc-da3-rt-api.onrender.com/models/voting/docs) · [Stacking](https://hmnc-da3-rt-api.onrender.com/models/stacking/docs)
 
 ## Chạy trên máy
 
@@ -16,21 +16,21 @@ py -3.12 -m venv .venv
 .venv\Scripts\python -m scripts.dev
 ```
 
-Trên Linux/macOS dùng `.venv/bin/python` sau khi tạo môi trường. Mở [dashboard](http://127.0.0.1:4173) hoặc [Swagger của Forecast API](http://127.0.0.1:8100/docs). Lệnh khởi động 5 tiến trình. Dùng Ctrl+C để dừng cả cụm. Chạy kiểm thử bằng `python -m pytest -q` trong môi trường đã cài.
+Trên Linux/macOS dùng `.venv/bin/python` sau khi tạo môi trường. Mở [dashboard](http://127.0.0.1:8100) hoặc [Swagger của Forecast API](http://127.0.0.1:8100/docs). Lệnh khởi động một tiến trình FastAPI. Dùng Ctrl+C để dừng. Chạy kiểm thử bằng `python -m pytest -q` trong môi trường đã cài.
 
 ## Kiến trúc
 
-| Thành phần | Mã nguồn | Cổng local | Trách nhiệm |
-| --- | --- | ---: | --- |
-| Dashboard | `frontend/` | 4173 | Static Site, chọn trạm/mô hình, so sánh trạm, biểu đồ và sai số |
-| Forecast API | `backend/` | 8100 | Đọc simulator, lưu lịch sử trong RAM, tạo đặc trưng và phân phối yêu cầu dự báo |
-| Random Forest | `models/random_forest/` | 8201 | API, thuật toán, huấn luyện và artifact riêng |
-| Voting | `models/voting/` | 8202 | Kết hợp RF, Extra Trees và histogram gradient boosting theo trọng số 0,40 / 0,35 / 0,25 |
-| Stacking | `models/stacking/` | 8203 | Kết hợp ba bộ học bằng Ridge trên phần dữ liệu muộn hơn |
+Một Web Service FastAPI phục vụ dashboard tại `/`, Forecast API tại `/api/v1` và ba API mô hình tại `/models/{tên}`. Trình duyệt gọi API cùng origin. Backend nhận WebSocket từ simulator bên ngoài và gọi hàm dự báo của từng mô-đun trong cùng tiến trình.
 
-Mỗi dịch vụ mô hình công bố `GET /health`, `GET /v1/model`, `POST /v1/predict` và `/docs`. Payload dự báo gồm `schema_version` và `rows`, tối đa 12 trạm. Mỗi hàng chứa `station` và `values` theo đúng thứ tự `feature_columns` từ metadata. Giá trị thiếu được biểu diễn bằng JSON null. Dịch vụ kiểm tra phiên bản schema, số cột, mã trạm và checksum artifact khi khởi động.
+| Mô-đun | API | Phương pháp |
+| --- | --- | --- |
+| Random Forest | `/models/random_forest` | Rừng cây hồi quy |
+| Voting | `/models/voting` | Trung bình dự báo RF, Extra Trees và histogram gradient boosting theo trọng số 0,40 / 0,35 / 0,25 |
+| Stacking | `/models/stacking` | Ridge kết hợp dự báo của ba bộ học trên khoảng thời gian giữ riêng |
 
-Mỗi mô-đun có thể chạy riêng, ví dụ `python -m uvicorn models.voting.app:app --port 8202`. Gateway liên lạc qua HTTP. Hàng đợi riêng từng mô hình giữ batch mới nhất khi dịch vụ bận hoặc khởi động lại.
+Mỗi tiền tố mô hình cung cấp `GET /health`, `GET /v1/model`, `POST /v1/predict` và Swagger tại `/docs`. Payload dự báo gồm `schema_version` và `rows` cho tối đa 12 trạm. Mỗi hàng chứa `station` và `values` theo đúng thứ tự `feature_columns` trong metadata. Giá trị thiếu biểu diễn bằng JSON null.
+
+Mỗi mô-đun có mã huấn luyện, trọng số và metadata riêng. Khi khởi động, ứng dụng kiểm tra schema và checksum rồi nạp mỗi mô hình một lần. API mô hình và consumer dùng chung đối tượng đã nạp. Hàng đợi riêng giữ batch mới nhất cho từng mô hình.
 
 ### API công khai
 
@@ -71,17 +71,15 @@ MAE và RMSE tính theo µg/m³. Baseline giữ nguyên PM2.5 tại t có RMSE t
 
 ## Triển khai Render
 
-[Blueprint đang hoạt động](https://dashboard.render.com/blueprint/exs-dcf7las0916s73a5uitg) đồng bộ với nhánh `main`. File `render.yaml` khai báo project **HMNC_DA3_RT**, môi trường Production, ba Python Web Service mô hình, một Python Web Service gateway và một Static Site. Cả bốn Web Service dùng gói Free. Khi có thay đổi trong một mô-đun, build filter cho phép triển khai riêng mô-đun đó. Mỗi tiến trình nạp model đã train từ Git. Frontend build bằng Node, không cần cài gói JavaScript.
+[Blueprint trên Render](https://dashboard.render.com/blueprint/exs-dcf7las0916s73a5uitg) đồng bộ nhánh `main`. File `render.yaml` khai báo một Python Web Service Free, tên `hmnc-da3-rt-api`, trong môi trường Production của project **HMNC_DA3_RT**. Uvicorn chạy một worker để giữ buffer realtime nhất quán. Dashboard dùng trực tiếp các tệp trong `frontend/`.
 
-| Biến | Nơi đặt | Công dụng |
-| --- | --- | --- |
-| `OBSERVATION_HTTP_URL` | Gateway | Origin của simulator, mặc định là dịch vụ trong đề |
-| `RANDOM_FOREST_URL`, `VOTING_URL`, `STACKING_URL` | Gateway | Origin của ba Model API |
-| `DEFAULT_MODEL` | Gateway | Mô hình mặc định, ban đầu là `random_forest` |
-| `CORS_ORIGINS` | Gateway | Danh sách origin cách nhau bằng dấu phẩy, mặc định cho phép dashboard công khai đọc API |
-| `FORECAST_API_URL` | Static Site lúc build | Origin của gateway. Blueprint truyền URL Render từ dịch vụ tương ứng |
+Để phát hành trọng số mới, chạy lệnh train của mô-đun cần cập nhật, kiểm tra kết quả và commit artifact cùng metadata của mô-đun đó. Render triển khai lại Web Service và nạp các artifact từ Git. Sau khi tiến trình khởi động lại, consumer nạp bù lịch sử quan trắc.
 
-Mở dashboard sau khi các service báo Live. Khi một model khởi động chậm, dashboard vẫn có thể hiển thị quan trắc. Chạy một worker cho gateway để giữ một buffer nhất quán. Render Free có hạn mức giờ chạy dùng chung cho cả workspace. [Giới hạn Render Free](https://render.com/docs/free)
+| Biến | Công dụng |
+| --- | --- |
+| `OBSERVATION_HTTP_URL` | Origin của simulator, mặc định là dịch vụ trong đề |
+| `DEFAULT_MODEL` | Mô hình mặc định, ban đầu là `random_forest` |
+| `CORS_ORIGINS` | Các origin có quyền đọc API qua trình duyệt, ngăn cách bằng dấu phẩy |
 
 ## Nguồn
 

@@ -1,31 +1,44 @@
 import asyncio
 import os
-from contextlib import asynccontextmanager
+from contextlib import AsyncExitStack, asynccontextmanager
 from datetime import datetime, timezone
+from pathlib import Path
 from typing import Literal
 
 import httpx
 from fastapi import FastAPI, HTTPException, Query
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.staticfiles import StaticFiles
 
 from backend.consumer import Consumer
 from backend.state import RealtimeState
+from models.random_forest.app import app as forest
+from models.stacking.app import app as stacking
+from models.voting.app import app as voting
 from shared.contract import STATIONS
 
 Model = Literal["random_forest", "voting", "stacking"]
-MODEL_NAMES = ("random_forest", "voting", "stacking")
+MODEL_APPS = {"random_forest": forest, "voting": voting, "stacking": stacking}
+MODEL_NAMES = tuple(MODEL_APPS)
 DEFAULT = os.getenv("DEFAULT_MODEL", "random_forest")
 SOURCE = os.getenv("OBSERVATION_HTTP_URL", "https://beijing-observation-simulator.onrender.com")
-URLS = {name: os.getenv(name.upper() + "_URL", f"http://127.0.0.1:{8201 + i}") for i, name in enumerate(MODEL_NAMES)}
 
 
 @asynccontextmanager
 async def lifespan(app):
     state = RealtimeState(MODEL_NAMES)
     app.state.live = state
-    async with httpx.AsyncClient(timeout=30) as client:
-        consumer = Consumer(state, client, SOURCE, URLS)
-        tasks = [asyncio.create_task(consumer.run()), *[asyncio.create_task(consumer.model_worker(n)) for n in URLS]]
+    async with AsyncExitStack() as stack:
+        predictors = {}
+        for name, module in MODEL_APPS.items():
+            await stack.enter_async_context(module.router.lifespan_context(module))
+            state.metadata[name] = module.state.meta
+            state.model_status[name] = "ready"
+            predictors[name] = module.state.predict
+        client = await stack.enter_async_context(httpx.AsyncClient(timeout=30))
+        consumer = Consumer(state, client, SOURCE, predictors)
+        tasks = [asyncio.create_task(consumer.run()),
+                 *[asyncio.create_task(consumer.model_worker(name)) for name in predictors]]
         try:
             yield
         finally:
@@ -84,3 +97,10 @@ async def dashboard(station: str = STATIONS[0], model: Model = DEFAULT, hours: i
     return {"status": state.status(), "stations": STATIONS, "default_model": DEFAULT, "model": model,
             "station": station, **await observations(), "forecasts": state.forecasts(model),
             "history": state.history(station, model, hours), "metadata": state.metadata.get(model)}
+
+
+for name, module in MODEL_APPS.items():
+    app.mount(f"/models/{name}", module, name=name)
+
+frontend = Path(__file__).resolve().parents[1] / "frontend"
+app.mount("/", StaticFiles(directory=frontend, html=True), name="dashboard")
