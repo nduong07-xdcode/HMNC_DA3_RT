@@ -9,7 +9,7 @@
     <link rel="stylesheet" href="styles.css" />
     <script type="module" src="app.js"></script>
   </head>
-  <body>
+  <body class="dashboard">
     <header>
       <div class="frame bar">
         <a class="brand" href="#overview"
@@ -101,14 +101,18 @@
             <h2>Mạng lưới trạm</h2>
             <p>PM2.5 quan trắc và dự báo một giờ tới · µg/m³</p>
           </div>
-          <label class="search"
-            ><i data-icon="search"></i
-            ><input
-              type="search"
-              id="search"
-              aria-label="Tìm trạm"
-              placeholder="Tìm trạm quan trắc"
-          /></label>
+          <details id="station-filter" class="station-filter">
+            <summary class="filter">
+              <i data-icon="pin"></i> Lọc trạm
+              <span id="station-filter-count">Tất cả</span>
+            </summary>
+            <div class="station-filter-menu">
+              <fieldset id="station-options">
+                <legend>Chọn trạm quan trắc</legend>
+              </fieldset>
+              <button id="station-filter-reset" type="button">Hiện tất cả trạm</button>
+            </div>
+          </details>
         </div>
         <article class="panel table-wrap">
           <table>

@@ -22,6 +22,9 @@
 body {
   margin: 0;
 }
+.dashboard {
+  min-width: 760px;
+}
 a {
   color: inherit;
   text-decoration: none;
@@ -238,8 +241,7 @@ h3 {
   gap: 8px;
 }
 .filters label,
-.filter,
-.search {
+.filter {
   border: 1px solid #d6e0d8;
   background: #fff;
   display: inline-flex;
@@ -250,8 +252,7 @@ h3 {
   font-size: 13px;
 }
 .filters label > .icon,
-.filter > .icon,
-.search > .icon {
+.filter > .icon {
   color: var(--accent);
   width: 15px;
 }
@@ -505,11 +506,94 @@ canvas {
   font-size: 13px;
   padding: 20px 0;
 }
-.search input {
-  border: 0;
+.station-filter {
+  position: relative;
+  z-index: 1;
+  flex-shrink: 0;
+}
+.station-filter summary {
+  display: flex;
+  padding: 9px 11px;
+  cursor: pointer;
+  font-weight: 650;
+}
+.station-filter summary::-webkit-details-marker {
+  display: none;
+}
+.station-filter summary:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 3px;
+}
+.station-filter summary::after {
+  content: "";
+  margin-left: 3px;
+  border: solid currentColor;
+  border-width: 0 1.5px 1.5px 0;
+  width: 5px;
+  height: 5px;
+  transform: rotate(45deg);
+}
+.station-filter[open] summary::after {
+  transform: rotate(225deg);
+}
+#station-filter-count {
+  margin-left: 6px;
+  padding: 2px 7px;
+  border-radius: 12px;
+  background: #e9f4ef;
+  color: var(--accent);
+  font-size: 12px;
+}
+.station-filter-menu {
+  position: absolute;
+  top: calc(100% + 8px);
+  right: 0;
+  width: 325px;
+  padding: 12px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--card);
+  box-shadow: 0 8px 24px #172e2920;
+}
+.station-filter-menu fieldset {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 4px;
   min-width: 0;
-  padding: 10px;
-  background: transparent;
+  padding: 0;
+  margin: 0;
+  border: 0;
+}
+.station-filter-menu legend {
+  margin-bottom: 8px;
+  font-size: 13px;
+  font-weight: 650;
+}
+.station-filter-menu label {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  padding: 7px 4px;
+  border-radius: 5px;
+  font-size: 13px;
+  cursor: pointer;
+}
+.station-filter-menu label:hover {
+  background: var(--paper);
+}
+.station-filter-menu input {
+  margin: 0;
+  accent-color: var(--accent);
+}
+#station-filter-reset {
+  margin-top: 9px;
+  padding: 7px 9px;
+  border: 1px solid var(--line);
+  border-radius: 7px;
+  background: var(--paper);
+  color: var(--accent);
+  font-size: 13px;
+  font-weight: 650;
 }
 .table-wrap {
   overflow: auto;
@@ -633,113 +717,6 @@ footer b {
   .tile {
     width: 28px;
     height: 28px;
-  }
-}
-@media (max-width: 680px) {
-  .frame {
-    width: 92%;
-  }
-  .bar {
-    flex-wrap: wrap;
-    gap: 0;
-    padding-top: 13px;
-  }
-  .bar nav {
-    order: 3;
-    width: 100%;
-    margin: 9px 0 5px;
-  }
-  .bar nav a {
-    font-size: 12px;
-    padding: 6px 10px;
-  }
-  .hero {
-    min-height: 170px;
-    margin-top: 15px;
-    padding: 17px;
-    gap: 10px;
-  }
-  .hero-time {
-    padding: 8px;
-    min-width: 84px;
-  }
-  .hero-time span {
-    font-size: 9px;
-  }
-  .hero-time strong {
-    font-size: 22px;
-  }
-  .hero h1 {
-    font-size: 31px;
-  }
-  .hero p {
-    font-size: 12px;
-  }
-  .location {
-    font-size: 8px;
-    letter-spacing: 0.7px;
-  }
-  .section-head {
-    align-items: flex-start;
-    flex-direction: column;
-    gap: 8px;
-    margin-top: 20px;
-  }
-  h2 {
-    font-size: 23px;
-  }
-  .filters {
-    width: 100%;
-  }
-  .filters label {
-    flex: 1;
-    min-width: 0;
-  }
-  .filters select {
-    width: 100%;
-    min-width: 0;
-  }
-  .cards,
-  .score-grid {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-  .plots {
-    grid-template-columns: 1fr;
-  }
-  .chart {
-    height: 196px;
-  }
-  .card p {
-    font-size: 11px;
-  }
-  .ranking {
-    min-height: 275px;
-  }
-  .table-wrap {
-    padding: 8px;
-  }
-  .table-wrap h3 {
-    margin: 10px;
-  }
-  .search {
-    width: 100%;
-  }
-  footer {
-    align-items: flex-start;
-    flex-direction: column;
-    gap: 4px;
-  }
-  .hero-time span:last-child {
-    max-width: 90px;
-  }
-  .hero {
-    background-position:
-      center,
-      center,
-      65% center;
-  }
-  .connection {
-    font-size: 11px;
   }
 }
 @media (prefers-reduced-motion: reduce) {

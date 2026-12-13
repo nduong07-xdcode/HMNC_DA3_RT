@@ -25,7 +25,6 @@ const paths = {
   layers: '<path d="m3 8 9-5 9 5-9 5zM3 12l9 5 9-5M3 16l9 5 9-5"/>',
   bars: '<path d="M4 20V8m6 12V4m6 16v-9m5 9H2"/>',
   arrow: '<path d="M4 12h15m-6-6 6 6-6 6"/>',
-  search: '<circle cx="10.5" cy="10.5" r="6.5"/><path d="m16 16 5 5"/>',
   wind: '<path d="M3 8h10a3 3 0 1 0-2.8-4M2 12h16a3 3 0 1 0-2.9-4M5 16h7a3 3 0 1 1-2.7 4"/>',
   trend: '<path d="m3 16 6-6 4 4 8-9m-6 0h6v6"/>',
   error: '<path d="M3 13h4l3-8 4 14 3-8 2 2h3"/>',
@@ -59,7 +58,17 @@ let station = stations[0],
 let page = "overview";
 let followDefault = true;
 const chart = timeChart($("trend"), $("tip"));
-for (const s of stations) $("station").add(new Option(s, s));
+const stationFilter = $("station-filter");
+const stationOptions = $("station-options");
+for (const name of stations) {
+  $("station").add(new Option(name, name));
+  const label = document.createElement("label");
+  const input = document.createElement("input");
+  input.type = "checkbox";
+  input.value = name;
+  label.append(input, name);
+  stationOptions.append(label);
+}
 for (const [key, name] of Object.entries(modelNames)) {
   $("model").add(new Option(name, key));
   $("model-detail").add(new Option(name, key));
@@ -124,8 +133,10 @@ function tableRow(parent, cells) {
 function renderNetwork() {
   const body = $("network");
   body.replaceChildren();
-  const query = $("search").value.trim().toLowerCase();
-  const names = stations.filter((s) => s.toLowerCase().includes(query));
+  const checked = stationOptions.querySelectorAll("input:checked");
+  const names = checked.length ? Array.from(checked, (input) => input.value) : stations;
+  $("station-filter-count").textContent =
+    names.length === stations.length ? "Tất cả" : names.length + " trạm";
   for (const name of names) {
     const o = last?.observations.find((o) => o.station === name),
       p = last?.forecasts.find((p) => p.station === name);
@@ -137,8 +148,6 @@ function renderNetwork() {
       fmt(o?.wind_speed) + " m/s",
     ]);
   }
-  if (!names.length)
-    body.insertRow().insertCell().textContent = "Không tìm thấy trạm.";
 }
 function renderRank() {
   const rows = (last?.observations || [])
@@ -321,6 +330,7 @@ function changeSelection() {
 function showPage() {
   const hash = location.hash.slice(1);
   page = ["overview", "stations", "models"].includes(hash) ? hash : "overview";
+  if (page !== "stations") stationFilter.open = false;
   document.querySelectorAll(".page").forEach((p) => (p.hidden = p.id !== page));
   document.querySelectorAll("nav a").forEach((a) => {
     if (a.hash === "#" + page) a.setAttribute("aria-current", "page");
@@ -340,7 +350,21 @@ for (const id of ["model", "model-detail"])
     $("model-detail").value = model;
     changeSelection();
   };
-$("search").oninput = renderNetwork;
+stationOptions.onchange = renderNetwork;
+$("station-filter-reset").onclick = () => {
+  for (const input of stationOptions.querySelectorAll("input:checked"))
+    input.checked = false;
+  renderNetwork();
+};
+document.addEventListener("click", (event) => {
+  if (!stationFilter.contains(event.target)) stationFilter.open = false;
+});
+stationFilter.addEventListener("keydown", (event) => {
+  if (event.key === "Escape" && stationFilter.open) {
+    stationFilter.open = false;
+    stationFilter.querySelector("summary").focus();
+  }
+});
 $("ranges").onclick = (e) => {
   const b = e.target.closest("button[data-hours]");
   if (!b) return;
