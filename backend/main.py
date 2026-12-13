@@ -8,6 +8,7 @@ from typing import Literal
 import httpx
 from fastapi import FastAPI, HTTPException, Query
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import FileResponse
 from fastapi.staticfiles import StaticFiles
 
 from backend.consumer import Consumer
@@ -103,4 +104,11 @@ for name, module in MODEL_APPS.items():
     app.mount(f"/models/{name}", module, name=name)
 
 frontend = Path(__file__).resolve().parents[1] / "frontend"
+
+
+@app.get("/models", include_in_schema=False)
+async def model_docs():
+    return FileResponse(frontend / "models.html")
+
+
 app.mount("/", StaticFiles(directory=frontend, html=True), name="dashboard")

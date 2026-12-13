@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="vi">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>API mô hình · Khí Quyển</title>
+    <link rel="icon" href="/assets/mark.svg" />
+    <link rel="stylesheet" href="/styles.css" />
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/swagger-ui-dist@5/swagger-ui.css" />
+  </head>
+  <body>
+    <header>
+      <div class="frame bar">
+        <a class="brand" href="/"><img alt="" src="/assets/mark.svg" />Khí Quyển</a>
+        <nav aria-label="Điều hướng">
+          <a href="/">Dashboard</a>
+          <a href="/docs">Forecast API</a>
+        </nav>
+      </div>
+    </header>
+    <main class="frame">
+      <div class="section-head">
+        <h1>API mô hình</h1>
+        <label class="filter">
+          Chọn mô hình
+          <select id="api-model">
+            <option value="random_forest">Random Forest</option>
+            <option value="voting">Voting</option>
+            <option value="stacking">Stacking</option>
+          </select>
+        </label>
+      </div>
+      <div id="swagger-ui"></div>
+    </main>
+    <script src="https://cdn.jsdelivr.net/npm/swagger-ui-dist@5/swagger-ui-bundle.js"></script>
+    <script>
+      const selector = document.getElementById("api-model");
+      let ui;
+      function showModel() {
+        const url = "/models/" + selector.value + "/openapi.json";
+        if (ui) {
+          ui.specActions.updateUrl(url);
+          ui.specActions.download(url);
+        } else {
+          ui = SwaggerUIBundle({ url, dom_id: "#swagger-ui", validatorUrl: null });
+        }
+      }
+      selector.addEventListener("change", showModel);
+      showModel();
+    </script>
+  </body>
+</html>
