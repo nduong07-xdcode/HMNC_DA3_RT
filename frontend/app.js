@@ -230,12 +230,8 @@ function render() {
   const online = state?.consumer_connected && fresh;
   $("connection").classList.toggle("live", !!online);
   $("connection").querySelector("span").textContent = online
-    ? "Luồng trực tuyến"
-    : state?.consumer_state === "reconnecting"
-      ? "Đang kết nối lại"
-      : state?.consumer_connected
-        ? "Chờ sự kiện mới"
-        : "Đang kết nối";
+    ? "Trực tuyến"
+    : "Đang kết nối";
   $("source-hour").textContent = clock(last?.source_datetime);
   $("source-date").textContent = time(last?.source_datetime, {
     day: "2-digit",
@@ -305,7 +301,7 @@ async function refresh() {
   } catch {
     if (request !== controller) return;
     $("connection").classList.remove("live");
-    $("connection").querySelector("span").textContent = "Mất kết nối API";
+    $("connection").querySelector("span").textContent = "Đang kết nối";
     notice(
       last
         ? "Mất kết nối Forecast API. Đang hiển thị dữ liệu lần cập nhật gần nhất."
