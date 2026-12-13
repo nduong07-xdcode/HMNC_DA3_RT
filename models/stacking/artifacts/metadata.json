@@ -1,0 +1,265 @@
+{
+  "model": "stacking",
+  "version": "stacking-8085775b17",
+  "sha256": "8085775b1720669c943b59f5910732954c982971411eaa425037b2a3285b776b",
+  "schema_version": "beijing.pm25.1h.v1",
+  "horizon_hours": 1,
+  "feature_columns": [
+    "pm25",
+    "pm10",
+    "so2",
+    "no2",
+    "co",
+    "o3",
+    "temperature",
+    "pressure",
+    "dew_point",
+    "rain",
+    "wind_speed",
+    "hour_sin",
+    "hour_cos",
+    "weekday_sin",
+    "weekday_cos",
+    "month_sin",
+    "month_cos",
+    "lag_1",
+    "lag_2",
+    "lag_3",
+    "lag_6",
+    "lag_12",
+    "lag_24",
+    "mean_3",
+    "std_3",
+    "mean_6",
+    "std_6",
+    "mean_12",
+    "std_12",
+    "mean_24",
+    "std_24",
+    "station_Aotizhongxin",
+    "station_Changping",
+    "station_Dingling",
+    "station_Dongsi",
+    "station_Guanyuan",
+    "station_Gucheng",
+    "station_Huairou",
+    "station_Nongzhanguan",
+    "station_Shunyi",
+    "station_Tiantan",
+    "station_Wanliu",
+    "station_Wanshouxigong"
+  ],
+  "dataset_sha256": "d1b9261c54132f04c374f762f1e5e512af19f95c95fd6bfa1e8ac7e927e3b0b8",
+  "python": "3.12.6",
+  "sklearn": "1.6.1",
+  "validation": {
+    "overall": {
+      "n": 68176,
+      "mae": 8.557,
+      "rmse": 16.9113,
+      "r2": 0.93047
+    },
+    "persistence": {
+      "n": 68176,
+      "mae": 9.0129,
+      "rmse": 17.6277,
+      "r2": 0.92446
+    },
+    "lag_1": {
+      "n": 67573,
+      "mae": 14.0217,
+      "rmse": 27.1971,
+      "r2": 0.81973
+    },
+    "by_station": {
+      "Aotizhongxin": {
+        "n": 5663,
+        "mae": 8.564,
+        "rmse": 16.9302,
+        "r2": 0.93588
+      },
+      "Changping": {
+        "n": 5712,
+        "mae": 7.6341,
+        "rmse": 12.9968,
+        "r2": 0.93902
+      },
+      "Dingling": {
+        "n": 5685,
+        "mae": 7.891,
+        "rmse": 20.4812,
+        "r2": 0.88848
+      },
+      "Dongsi": {
+        "n": 5520,
+        "mae": 8.9898,
+        "rmse": 17.2503,
+        "r2": 0.93693
+      },
+      "Guanyuan": {
+        "n": 5724,
+        "mae": 8.4097,
+        "rmse": 14.7174,
+        "r2": 0.94792
+      },
+      "Gucheng": {
+        "n": 5736,
+        "mae": 8.8392,
+        "rmse": 15.4353,
+        "r2": 0.94131
+      },
+      "Huairou": {
+        "n": 5685,
+        "mae": 7.6557,
+        "rmse": 15.8681,
+        "r2": 0.92334
+      },
+      "Nongzhanguan": {
+        "n": 5756,
+        "mae": 8.635,
+        "rmse": 15.3796,
+        "r2": 0.94414
+      },
+      "Shunyi": {
+        "n": 5568,
+        "mae": 9.2357,
+        "rmse": 18.7985,
+        "r2": 0.92797
+      },
+      "Tiantan": {
+        "n": 5729,
+        "mae": 8.7813,
+        "rmse": 15.4235,
+        "r2": 0.93967
+      },
+      "Wanliu": {
+        "n": 5750,
+        "mae": 8.4727,
+        "rmse": 16.883,
+        "r2": 0.93265
+      },
+      "Wanshouxigong": {
+        "n": 5648,
+        "mae": 9.6102,
+        "rmse": 21.0963,
+        "r2": 0.90159
+      }
+    }
+  },
+  "test": {
+    "overall": {
+      "n": 50692,
+      "mae": 10.6164,
+      "rmse": 20.9415,
+      "r2": 0.95526
+    },
+    "persistence": {
+      "n": 50692,
+      "mae": 11.4957,
+      "rmse": 22.9035,
+      "r2": 0.94649
+    },
+    "lag_1": {
+      "n": 50370,
+      "mae": 18.9176,
+      "rmse": 36.2401,
+      "r2": 0.86636
+    },
+    "by_station": {
+      "Aotizhongxin": {
+        "n": 4267,
+        "mae": 10.7354,
+        "rmse": 20.0939,
+        "r2": 0.95936
+      },
+      "Changping": {
+        "n": 4274,
+        "mae": 10.8573,
+        "rmse": 20.0865,
+        "r2": 0.94556
+      },
+      "Dingling": {
+        "n": 4108,
+        "mae": 9.1351,
+        "rmse": 18.1578,
+        "r2": 0.94599
+      },
+      "Dongsi": {
+        "n": 4205,
+        "mae": 11.719,
+        "rmse": 23.0673,
+        "r2": 0.95533
+      },
+      "Guanyuan": {
+        "n": 4217,
+        "mae": 11.2361,
+        "rmse": 20.8329,
+        "r2": 0.95702
+      },
+      "Gucheng": {
+        "n": 4215,
+        "mae": 10.9208,
+        "rmse": 22.3681,
+        "r2": 0.95683
+      },
+      "Huairou": {
+        "n": 4257,
+        "mae": 8.7964,
+        "rmse": 19.7981,
+        "r2": 0.94115
+      },
+      "Nongzhanguan": {
+        "n": 4216,
+        "mae": 10.9441,
+        "rmse": 21.0121,
+        "r2": 0.96027
+      },
+      "Shunyi": {
+        "n": 4173,
+        "mae": 10.6416,
+        "rmse": 20.7653,
+        "r2": 0.9556
+      },
+      "Tiantan": {
+        "n": 4258,
+        "mae": 10.7804,
+        "rmse": 19.8724,
+        "r2": 0.96093
+      },
+      "Wanliu": {
+        "n": 4259,
+        "mae": 9.9686,
+        "rmse": 19.7322,
+        "r2": 0.95877
+      },
+      "Wanshouxigong": {
+        "n": 4243,
+        "mae": 11.6389,
+        "rmse": 24.6746,
+        "r2": 0.95002
+      }
+    }
+  },
+  "splits": {
+    "train": {
+      "start": "2013-03-02 01:00:00+08:00",
+      "end": "2015-12-31 23:00:00+08:00",
+      "n": 290024
+    },
+    "validation": {
+      "start": "2016-01-01 00:00:00+08:00",
+      "end": "2016-08-31 23:00:00+08:00",
+      "n": 68176
+    },
+    "final_fit": {
+      "start": "2013-03-02 01:00:00+08:00",
+      "end": "2016-08-31 23:00:00+08:00",
+      "n": 358200
+    },
+    "test": {
+      "start": "2016-09-01 00:00:00+08:00",
+      "end": "2017-02-28 23:00:00+08:00",
+      "n": 50692
+    }
+  }
+}

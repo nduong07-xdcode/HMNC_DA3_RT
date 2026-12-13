@@ -1,0 +1,360 @@
+import { timeChart } from "./chart.js";
+
+const $ = (id) => document.getElementById(id);
+const modelNames = {
+  random_forest: "Random Forest",
+  voting: "Voting",
+  stacking: "Stacking",
+};
+const stations = [
+  "Aotizhongxin",
+  "Changping",
+  "Dingling",
+  "Dongsi",
+  "Guanyuan",
+  "Gucheng",
+  "Huairou",
+  "Nongzhanguan",
+  "Shunyi",
+  "Tiantan",
+  "Wanliu",
+  "Wanshouxigong",
+];
+const paths = {
+  pin: '<path d="M19 10c0 5-7 11-7 11S5 15 5 10a7 7 0 1 1 14 0Z"/><circle cx="12" cy="10" r="2.3"/>',
+  layers: '<path d="m3 8 9-5 9 5-9 5zM3 12l9 5 9-5M3 16l9 5 9-5"/>',
+  bars: '<path d="M4 20V8m6 12V4m6 16v-9m5 9H2"/>',
+  arrow: '<path d="M4 12h15m-6-6 6 6-6 6"/>',
+  search: '<circle cx="10.5" cy="10.5" r="6.5"/><path d="m16 16 5 5"/>',
+  wind: '<path d="M3 8h10a3 3 0 1 0-2.8-4M2 12h16a3 3 0 1 0-2.9-4M5 16h7a3 3 0 1 1-2.7 4"/>',
+  trend: '<path d="m3 16 6-6 4 4 8-9m-6 0h6v6"/>',
+  error: '<path d="M3 13h4l3-8 4 14 3-8 2 2h3"/>',
+  temp: '<path d="M9 14.5V6a3 3 0 0 1 6 0v8.5a5 5 0 1 1-6 0Z"/><path d="M12 9v9"/>',
+};
+const icon = (id) =>
+  '<svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' +
+  paths[id] +
+  "</svg>";
+document
+  .querySelectorAll("[data-icon]")
+  .forEach((n) => (n.innerHTML = icon(n.dataset.icon)));
+const fmt = (v, digits = 1) =>
+  Number.isFinite(v)
+    ? v.toLocaleString("vi-VN", { maximumFractionDigits: digits })
+    : "—";
+const time = (value, options) =>
+  value
+    ? new Intl.DateTimeFormat("vi-VN", {
+        timeZone: "Asia/Shanghai",
+        ...options,
+      }).format(new Date(value))
+    : "—";
+const clock = (value) => time(value, { hour: "2-digit", minute: "2-digit" });
+let station = stations[0],
+  model = "random_forest",
+  hours = 24,
+  last = null,
+  timer,
+  request;
+let page = "overview";
+let followDefault = true;
+const api = window.FORECAST_API_URL.replace(/\/$/, "");
+const chart = timeChart($("trend"), $("tip"));
+for (const s of stations) $("station").add(new Option(s, s));
+for (const [key, name] of Object.entries(modelNames)) {
+  $("model").add(new Option(name, key));
+  $("model-detail").add(new Option(name, key));
+}
+const cards = [
+  ["PM2.5 hiện tại", "wind", "first", "", "µg/m³"],
+  ["Dự báo sau 1 giờ", "trend", "", "amber", "µg/m³"],
+  ["Sai số gần đây", "error", "", "violet", "µg/m³"],
+  ["Nhiệt độ", "temp", "", "blue", "°C"],
+];
+$("cards").innerHTML = cards
+  .map(
+    ([name, symbol, cardClass, tileClass, unit], i) =>
+      '<article class="card ' +
+      cardClass +
+      '"><div class="card-head">' +
+      name +
+      '<span class="tile ' +
+      tileClass +
+      '">' +
+      icon(symbol) +
+      '</span></div><div class="metric"><strong id="v' +
+      i +
+      '">—</strong><small>' +
+      unit +
+      '</small></div><p id="c' +
+      i +
+      '">Đang chờ dữ liệu</p></article>',
+  )
+  .join("");
+function notice(message, retry = false) {
+  const box = $("notice");
+  box.hidden = !message;
+  box.textContent = message;
+  if (retry) {
+    const button = document.createElement("button");
+    button.textContent = "Thử lại";
+    button.onclick = refresh;
+    box.append(button);
+  }
+}
+function linkStation(s) {
+  const b = document.createElement("button");
+  b.type = "button";
+  b.textContent = s;
+  b.onclick = () => {
+    station = s;
+    $("station").value = s;
+    location.hash = "overview";
+    changeSelection();
+  };
+  return b;
+}
+function tableRow(parent, cells) {
+  const row = parent.insertRow();
+  for (const value of cells) {
+    const cell = row.insertCell();
+    if (value instanceof Node) cell.append(value);
+    else cell.textContent = value;
+  }
+}
+function renderNetwork() {
+  const body = $("network");
+  body.replaceChildren();
+  const query = $("search").value.trim().toLowerCase();
+  const names = stations.filter((s) => s.toLowerCase().includes(query));
+  for (const name of names) {
+    const o = last?.observations.find((o) => o.station === name),
+      p = last?.forecasts.find((p) => p.station === name);
+    tableRow(body, [
+      linkStation(name),
+      fmt(o?.pm25),
+      fmt(p?.predicted_pm25),
+      fmt(o?.temperature) + " °C",
+      fmt(o?.wind_speed) + " m/s",
+    ]);
+  }
+  if (!names.length)
+    body.insertRow().insertCell().textContent = "Không tìm thấy trạm.";
+}
+function renderRank() {
+  const rows = (last?.observations || [])
+    .filter((o) => stations.includes(o.station) && Number.isFinite(o.pm25))
+    .sort((a, b) => b.pm25 - a.pm25)
+    .slice(0, 5);
+  const box = $("rank");
+  box.replaceChildren();
+  if (!rows.length) {
+    box.innerHTML = '<p class="empty">Đang chờ số đo từ các trạm.</p>';
+    return;
+  }
+  for (const o of rows) {
+    const b = linkStation(o.station);
+    b.className = "rank-row";
+    b.textContent = "";
+    const name = document.createElement("span"),
+      value = document.createElement("strong"),
+      track = document.createElement("span");
+    name.textContent = o.station;
+    value.textContent = fmt(o.pm25) + " µg/m³";
+    track.className = "track";
+    const fill = document.createElement("i");
+    fill.style.width = (100 * o.pm25) / Math.max(rows[0].pm25, 1) + "%";
+    track.append(fill);
+    b.append(name, value, track);
+    box.append(b);
+  }
+}
+function renderModels() {
+  const m = last?.metadata;
+  $("model-name").textContent = modelNames[model];
+  $("training-period").textContent = m
+    ? "Huấn luyện cuối từ " +
+      m.splits.final_fit.start.slice(0, 10) +
+      " đến " +
+      m.splits.final_fit.end.slice(0, 10) +
+      " · " +
+      fmt(m.splits.final_fit.n) +
+      " mẫu."
+    : "Đang chờ metadata của mô hình.";
+  $("model-version").textContent = m
+    ? "Phiên bản " +
+      m.version +
+      " · Kiểm thử " +
+      m.splits.test.start.slice(0, 10) +
+      " → " +
+      m.splits.test.end.slice(0, 10)
+    : "";
+  const metrics = [
+    ["MAE kiểm thử", m?.test.overall.mae],
+    ["RMSE kiểm thử", m?.test.overall.rmse],
+    ["R² kiểm thử", m?.test.overall.r2],
+    ["RMSE giữ nguyên PM2.5", m?.test.persistence.rmse],
+  ];
+  $("scores").innerHTML = metrics
+    .map(
+      ([label, v]) =>
+        "<div><span>" +
+        label +
+        "</span><strong>" +
+        fmt(v, 3) +
+        "</strong></div>",
+    )
+    .join("");
+  const table = $("station-scores");
+  table.replaceChildren();
+  for (const [s, v] of Object.entries(m?.test.by_station || {}))
+    tableRow(table, [s, fmt(v.mae, 2), fmt(v.rmse, 2), fmt(v.r2, 3), fmt(v.n)]);
+}
+function render() {
+  const state = last?.status,
+    o = last?.observations.find((r) => r.station === station);
+  const f = last?.forecasts.find((r) => r.station === station);
+  const history = last?.history || [];
+  const pairs = history.filter(
+    (p) =>
+      Number.isFinite(p.observed) &&
+      Number.isFinite(p.predicted) &&
+      p.model_version === last?.metadata?.version,
+  );
+  const mae = pairs.length
+    ? pairs.reduce((s, p) => s + Math.abs(p.observed - p.predicted), 0) /
+      pairs.length
+    : null;
+  const fresh =
+    state?.last_received &&
+    Date.now() - Date.parse(state.last_received) < 45000;
+  const online = state?.consumer_connected && fresh;
+  $("connection").classList.toggle("live", !!online);
+  $("connection").querySelector("span").textContent = online
+    ? "Luồng trực tuyến"
+    : state?.consumer_state === "reconnecting"
+      ? "Đang kết nối lại"
+      : state?.consumer_connected
+        ? "Chờ sự kiện mới"
+        : "Đang kết nối";
+  $("source-hour").textContent = clock(last?.source_datetime);
+  $("source-date").textContent = time(last?.source_datetime, {
+    day: "2-digit",
+    month: "2-digit",
+    year: "numeric",
+  });
+  [o?.pm25, f?.predicted_pm25, mae, o?.temperature].forEach(
+    (v, i) => ($("v" + i).textContent = fmt(v)),
+  );
+  $("c0").textContent = "Quan trắc tại " + station;
+  $("c1").textContent = f
+    ? modelNames[model] + " · " + clock(f.forecast_time)
+    : "Chờ dự báo · " + modelNames[model];
+  $("c2").textContent = "MAE · " + pairs.length + " cặp đã đối chiếu";
+  $("c3").textContent =
+    "Gió " +
+    fmt(o?.wind_speed) +
+    " m/s" +
+    (o?.wind_direction ? " · " + o.wind_direction : "");
+  $("chart-sub").textContent = station + " · " + hours + " giờ gần nhất";
+  chart(history);
+  renderRank();
+  renderNetwork();
+  renderModels();
+  if (!last) notice("Đang kết nối đến Forecast API…");
+  else if (!online)
+    notice(
+      "Đang chờ luồng quan trắc. Giờ mô phỏng cho biết thời điểm của dữ liệu đang hiển thị.",
+    );
+  else if (state.buffer_hours < state.required_hours)
+    notice(
+      "Đang tích lũy lịch sử để dự báo · " +
+        state.buffer_hours +
+        "/" +
+        state.required_hours +
+        " giờ.",
+    );
+  else if (state.models[model] !== "ready")
+    notice(
+      "API " +
+        modelNames[model] +
+        " đang kết nối lại. Quan trắc vẫn được cập nhật.",
+    );
+  else notice("");
+}
+async function refresh() {
+  clearTimeout(timer);
+  request?.abort();
+  const controller = new AbortController();
+  request = controller;
+  const timeout = setTimeout(() => controller.abort("timeout"), 18000);
+  try {
+    const params = new URLSearchParams({ station, hours });
+    if (!followDefault) params.set("model", model);
+    const response = await fetch(api + "/api/v1/dashboard?" + params, {
+      signal: controller.signal,
+      cache: "no-store",
+    });
+    if (!response.ok) throw new Error(String(response.status));
+    const payload = await response.json();
+    if (request !== controller) return;
+    model = payload.model;
+    $("model").value = model;
+    $("model-detail").value = model;
+    last = payload;
+    render();
+  } catch {
+    if (request !== controller) return;
+    $("connection").classList.remove("live");
+    $("connection").querySelector("span").textContent = "Mất kết nối API";
+    notice(
+      last
+        ? "Mất kết nối Forecast API. Đang hiển thị dữ liệu lần cập nhật gần nhất."
+        : "Chưa kết nối được Forecast API. Dịch vụ có thể đang khởi động.",
+      true,
+    );
+  } finally {
+    clearTimeout(timeout);
+    if (request === controller) timer = setTimeout(refresh, 4000);
+  }
+}
+function changeSelection() {
+  last = null;
+  render();
+  refresh();
+}
+function showPage() {
+  const hash = location.hash.slice(1);
+  page = ["overview", "stations", "models"].includes(hash) ? hash : "overview";
+  document.querySelectorAll(".page").forEach((p) => (p.hidden = p.id !== page));
+  document.querySelectorAll("nav a").forEach((a) => {
+    if (a.hash === "#" + page) a.setAttribute("aria-current", "page");
+    else a.removeAttribute("aria-current");
+  });
+  if (page === "overview") chart(last?.history || []);
+}
+$("station").onchange = (e) => {
+  station = e.target.value;
+  changeSelection();
+};
+for (const id of ["model", "model-detail"])
+  $(id).onchange = (e) => {
+    followDefault = false;
+    model = e.target.value;
+    $("model").value = model;
+    $("model-detail").value = model;
+    changeSelection();
+  };
+$("search").oninput = renderNetwork;
+$("ranges").onclick = (e) => {
+  const b = e.target.closest("button[data-hours]");
+  if (!b) return;
+  hours = Number(b.dataset.hours);
+  for (const item of $("ranges").children)
+    item.setAttribute("aria-pressed", String(item === b));
+  refresh();
+};
+window.addEventListener("hashchange", showPage);
+showPage();
+render();
+refresh();

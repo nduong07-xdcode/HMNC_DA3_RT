@@ -1,0 +1,178 @@
+<!doctype html>
+<html lang="vi">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="theme-color" content="#f5f7f5" />
+    <title>Khí Quyển · Chất lượng không khí Bắc Kinh</title>
+    <link rel="icon" href="assets/mark.svg" />
+    <link rel="stylesheet" href="styles.css" />
+    <script src="config.js" defer></script>
+    <script type="module" src="app.js"></script>
+  </head>
+  <body>
+    <header>
+      <div class="frame bar">
+        <a class="brand" href="#overview"
+          ><img alt="" src="assets/mark.svg" />Khí Quyển</a
+        >
+        <nav aria-label="Điều hướng">
+          <a href="#overview">Tổng quan</a><a href="#stations">Mạng lưới trạm</a
+          ><a href="#models">Mô hình</a>
+        </nav>
+        <span id="connection" class="connection" role="status"
+          ><i></i><span>Đang kết nối</span></span
+        >
+      </div>
+    </header>
+    <main class="frame">
+      <section class="hero" aria-label="Quan trắc tại Bắc Kinh">
+        <div>
+          <span class="location"
+            ><i data-icon="pin"></i>BẮC KINH, TRUNG QUỐC</span
+          >
+          <h1>Chất lượng không khí</h1>
+          <p>Quan trắc theo giờ và dự báo PM2.5 cho 12 trạm.</p>
+        </div>
+        <div class="hero-time">
+          <span>Giờ mô phỏng · UTC+8</span><strong id="source-hour">—</strong
+          ><span id="source-date">Đang chờ quan trắc</span>
+        </div>
+      </section>
+      <div id="notice" class="notice" role="status" hidden></div>
+      <section id="overview" class="page">
+        <div class="section-head">
+          <h2>Tổng quan trạm</h2>
+          <div class="filters">
+            <label
+              ><i data-icon="pin"></i><span class="sr">Trạm quan trắc</span
+              ><select id="station"></select
+            ></label>
+            <label
+              ><i data-icon="layers"></i><span class="sr">Mô hình dự báo</span
+              ><select id="model"></select
+            ></label>
+          </div>
+        </div>
+        <div id="cards" class="cards"></div>
+        <div class="plots">
+          <article class="panel trend">
+            <div class="panel-head">
+              <div>
+                <h3>Diễn biến PM2.5</h3>
+                <p id="chart-sub">Theo giờ mô phỏng</p>
+              </div>
+              <div id="ranges" class="segments" aria-label="Khoảng thời gian">
+                <button data-hours="12">12h</button
+                ><button data-hours="24" aria-pressed="true">24h</button
+                ><button data-hours="48">48h</button>
+              </div>
+            </div>
+            <div class="legend">
+              <span><i></i>Quan trắc</span><span><i></i>Dự báo</span
+              ><small>µg/m³</small>
+            </div>
+            <div class="chart">
+              <canvas
+                id="trend"
+                role="img"
+                aria-label="Biểu đồ PM2.5 theo giờ"
+              ></canvas>
+              <div id="tip" hidden></div>
+            </div>
+          </article>
+          <article class="panel ranking">
+            <div class="panel-head">
+              <div>
+                <h3>So sánh các trạm</h3>
+                <p>5 trạm có PM2.5 cao nhất</p>
+              </div>
+              <span class="tile" data-icon="bars"></span>
+            </div>
+            <div id="rank"></div>
+            <a class="more" href="#stations"
+              >Xem mạng lưới trạm <i data-icon="arrow"></i
+            ></a>
+          </article>
+        </div>
+      </section>
+      <section id="stations" class="page" hidden>
+        <div class="section-head">
+          <div>
+            <h2>Mạng lưới trạm</h2>
+            <p>PM2.5 quan trắc và dự báo một giờ tới · µg/m³</p>
+          </div>
+          <label class="search"
+            ><i data-icon="search"></i
+            ><input
+              type="search"
+              id="search"
+              aria-label="Tìm trạm"
+              placeholder="Tìm trạm quan trắc"
+          /></label>
+        </div>
+        <article class="panel table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Trạm</th>
+                <th>Quan trắc</th>
+                <th>Dự báo +1h</th>
+                <th>Nhiệt độ</th>
+                <th>Gió</th>
+              </tr>
+            </thead>
+            <tbody id="network"></tbody>
+          </table>
+        </article>
+      </section>
+      <section id="models" class="page" hidden>
+        <div class="section-head">
+          <div>
+            <h2>Đánh giá mô hình</h2>
+            <p>Kết quả trên dữ liệu UCI được chia theo thời gian.</p>
+          </div>
+          <label class="filter"
+            ><i data-icon="layers"></i
+            ><select id="model-detail" aria-label="Mô hình đánh giá"></select
+          ></label>
+        </div>
+        <article class="panel model-info">
+          <h3 id="model-name"></h3>
+          <p id="training-period"></p>
+          <div id="scores" class="score-grid"></div>
+          <p id="model-version"></p>
+        </article>
+        <article class="panel table-wrap">
+          <h3>Sai số trên tập kiểm thử theo trạm</h3>
+          <table>
+            <thead>
+              <tr>
+                <th>Trạm</th>
+                <th>MAE</th>
+                <th>RMSE</th>
+                <th>R²</th>
+                <th>Số mẫu</th>
+              </tr>
+            </thead>
+            <tbody id="station-scores"></tbody>
+          </table>
+        </article>
+      </section>
+    </main>
+    <footer class="frame">
+      <span><span class="footer-dot"></span>Khí Quyển <b>·</b> Bắc Kinh</span
+      ><span
+        >Dữ liệu
+        <a
+          href="https://archive.ics.uci.edu/dataset/501/beijing+multi+site+air+quality+data"
+          >UCI</a
+        >
+        <b>·</b>
+        <a href="https://beijing-observation-simulator.onrender.com/docs"
+          >Observation Simulator</a
+        ></span
+      >
+    </footer>
+  </body>
+</html>
