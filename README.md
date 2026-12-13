@@ -2,6 +2,10 @@
 
 Ứng dụng dự báo nồng độ PM2.5 sau một giờ cho 12 trạm. Thời gian trên dashboard là giờ quan trắc lịch sử tại Bắc Kinh (UTC+8) được simulator phát lại. Giao diện tiếng Việt, truy cập công khai.
 
+[Mở dashboard trực tuyến](https://hmnc-da3-rt-dashboard.onrender.com) · [Swagger của Forecast API](https://hmnc-da3-rt-api.onrender.com/docs) · [Project trên Render](https://dashboard.render.com/project/prj-dcf7cpfb9u1s738kv250)
+
+Swagger của từng mô hình cho phép kiểm tra metadata và gọi dự báo trực tiếp. [Random Forest](https://hmnc-da3-rt-rf.onrender.com/docs) · [Voting](https://hmnc-da3-rt-voting.onrender.com/docs) · [Stacking](https://hmnc-da3-rt-stacking.onrender.com/docs)
+
 ## Chạy trên máy
 
 Dùng Python 3.12.6. Repository đã có trọng số của cả ba mô hình. Tại thư mục gốc, trên Windows PowerShell:
@@ -67,7 +71,7 @@ MAE và RMSE tính theo µg/m³. Baseline giữ nguyên PM2.5 tại t có RMSE t
 
 ## Triển khai Render
 
-[Triển khai Blueprint](https://dashboard.render.com/blueprint/new?repo=https%3A%2F%2Fgithub.com%2Fnduong07-xdcode%2FHMNC_DA3_RT) từ nhánh `main`. File `render.yaml` khai báo project **HMNC_DA3_RT**, môi trường Production, ba Python Web Service mô hình, một Python Web Service gateway và một Static Site. Cả bốn Web Service dùng gói Free. Khi có thay đổi trong một mô-đun, build filter cho phép triển khai riêng mô-đun đó. Mỗi tiến trình nạp model đã train từ Git. Frontend build bằng Node, không cần cài gói JavaScript.
+[Blueprint đang hoạt động](https://dashboard.render.com/blueprint/exs-dcf7las0916s73a5uitg) đồng bộ với nhánh `main`. File `render.yaml` khai báo project **HMNC_DA3_RT**, môi trường Production, ba Python Web Service mô hình, một Python Web Service gateway và một Static Site. Cả bốn Web Service dùng gói Free. Khi có thay đổi trong một mô-đun, build filter cho phép triển khai riêng mô-đun đó. Mỗi tiến trình nạp model đã train từ Git. Frontend build bằng Node, không cần cài gói JavaScript.
 
 | Biến | Nơi đặt | Công dụng |
 | --- | --- | --- |
