@@ -18,6 +18,68 @@ py -3.12 -m venv .venv
 
 Trên Linux/macOS dùng `.venv/bin/python` sau khi tạo môi trường. Mở [dashboard](http://127.0.0.1:8100) hoặc [Swagger của Forecast API](http://127.0.0.1:8100/docs). Lệnh khởi động một tiến trình FastAPI. Dùng Ctrl+C để dừng. Chạy kiểm thử bằng `python -m pytest -q` trong môi trường đã cài.
 
+## Cấu trúc thư mục DA3
+
+Khi chạy trên máy, bắt đầu từ `scripts/dev.py`. FastAPI trong `backend/main.py` phục vụ trực tiếp các tệp trong `frontend/`. Khi cần huấn luyện lại, xem `training/run.py` và `train.py` của từng mô hình.
+
+```text
+HMNC_DA3_RT/
+├── backend/                 # Forecast API và xử lý dữ liệu theo thời gian thực
+│   ├── main.py              # Khởi tạo FastAPI, gắn API mô hình và giao diện
+│   ├── consumer.py          # Nhận dữ liệu từ simulator, kết nối lại và lấy bù
+│   ├── state.py             # Lưu lịch sử theo trạm, đối chiếu dự báo với quan trắc
+│   └── requirements.txt     # Thư viện cho backend
+├── frontend/
+│   ├── index.html           # Trang dashboard
+│   ├── models.html          # Trang tài liệu mô hình
+│   ├── app.js               # Gọi API và cập nhật dashboard
+│   ├── chart.js             # Vẽ biểu đồ theo thời gian
+│   ├── network.js           # Hiển thị mạng lưới trạm
+│   ├── styles.css           # Bố cục và định dạng giao diện
+│   └── assets/              # Ảnh, biểu tượng, phông chữ và giấy phép phông
+├── shared/                  # Dùng chung khi huấn luyện và dự báo
+│   ├── contract.py          # Danh sách trạm, phiên bản và thứ tự đặc trưng
+│   └── features.py          # Tính đặc trưng từ lịch sử quan trắc của từng trạm
+├── models/
+│   ├── common/
+│   │   ├── estimators.py    # Khởi tạo các bộ học cơ sở
+│   │   └── service.py       # Nạp mô hình, kiểm tra đầu vào và phục vụ dự báo
+│   ├── random_forest/       # Random Forest
+│   ├── voting/              # Kết hợp dự báo theo trọng số
+│   ├── stacking/            # Dùng Ridge để kết hợp dự báo
+│   └── requirements.txt     # Thư viện dùng chung cho các mô hình
+├── training/
+│   ├── data.py              # Đọc và chuẩn bị dữ liệu UCI
+│   └── run.py               # Huấn luyện, đánh giá và lưu kết quả
+├── scripts/dev.py           # Khởi động ứng dụng trên máy
+├── tests/test_forecast.py   # Kiểm thử đặc trưng, luồng dữ liệu, mô hình và API
+├── .python-version          # Phiên bản Python của dự án
+├── requirements.txt         # Tổng hợp thư viện backend, mô hình và pytest
+├── render.yaml              # Cấu hình triển khai trên Render
+└── README.md                # Hướng dẫn chạy, huấn luyện và triển khai
+```
+
+### Bên trong mỗi thư mục mô hình
+
+Ba thư mục `random_forest/`, `voting/` và `stacking/` có cùng cấu trúc. Git lưu cả hai tệp trong `artifacts/` nên có thể chạy dự báo ngay sau khi cài thư viện.
+
+```text
+models/<tên_mô_hình>/
+├── app.py                   # Khai báo ứng dụng API của mô hình
+├── estimator.py             # Định nghĩa cách xây dựng mô hình
+├── train.py                 # Chạy huấn luyện riêng cho mô hình
+├── requirements.txt         # Khai báo thư viện cho mô hình
+└── artifacts/
+    ├── model.joblib         # Mô hình đã huấn luyện
+    └── metadata.json        # Thông tin mô hình, đặc trưng và kết quả đánh giá
+```
+
+### Thư mục cục bộ
+
+- `data/uci.zip` chứa dữ liệu UCI dùng khi huấn luyện. Git bỏ qua `data/`.
+- `latex-slide/` chứa mã nguồn `latex_da3.tex`, ảnh minh họa trong `temples/`, bản PDF, PowerPoint và các tệp phụ khi biên dịch. Thư mục này hiện có trên máy và chưa được Git theo dõi.
+- `.venv/` là môi trường Python, `.pytest_cache/` và `__pycache__/` chứa bộ nhớ đệm. Git bỏ qua các thư mục này cùng với `frontend/dist/`. Ứng dụng không cần bước build vào `dist/`.
+
 ## Kiến trúc
 
 Một Web Service FastAPI phục vụ dashboard tại `/`, Forecast API tại `/api/v1` và ba API mô hình tại `/models/{tên}`. Trình duyệt gọi API cùng origin. Backend nhận WebSocket từ simulator bên ngoài và gọi hàm dự báo của từng mô-đun trong cùng tiến trình.
