@@ -22,6 +22,7 @@
 body {
   margin: 0;
 }
+.dashboard .bar .project-menu { margin-left: auto; }
 .dashboard {
   min-width: 760px;
 }
@@ -40,7 +41,6 @@ body {
   }
   .dashboard .bar nav a { padding: 7px 4px; }
   .dashboard .bar .connection { order: 2; margin-left: 0; }
-  .dashboard .project-menu { margin-left: auto; }
 }
 a {
   color: inherit;
@@ -88,7 +88,7 @@ header {
 .bar {
   display: flex;
   align-items: center;
-  gap: 60px;
+  gap: clamp(12px, 3vw, 48px);
   min-height: 74px;
 }
 .brand {
@@ -801,6 +801,10 @@ footer b {
 
 .project-menu { position: relative; flex: none; justify-self: end; font-size: .875rem; }
 .project-menu summary {
+  display: flex;
+  align-items: center;
+  gap: .5rem;
+  list-style: none;
   cursor: pointer;
   white-space: nowrap;
   color: var(--project-accent);
@@ -809,8 +813,24 @@ footer b {
   border-radius: .6rem;
   font-weight: 700;
 }
+.project-menu summary::-webkit-details-marker { display: none; }
+.project-menu summary::before {
+  content: "";
+  width: 14px;
+  height: 2px;
+  background: currentColor;
+  box-shadow: 0 -5px, 0 5px;
+}
+.project-menu[open] summary::before {
+  height: 14px;
+  box-shadow: none;
+  background: linear-gradient(45deg, transparent 44%, currentColor 45% 55%, transparent 56%),
+    linear-gradient(-45deg, transparent 44%, currentColor 45% 55%, transparent 56%);
+}
 .project-menu-panel {
   position: absolute;
+  max-height: calc(100dvh - 100px);
+  overflow-y: auto;
   z-index: 10;
   inset-inline-end: 0;
   top: calc(100% + .45rem);
