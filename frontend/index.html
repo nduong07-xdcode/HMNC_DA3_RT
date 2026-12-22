@@ -23,9 +23,10 @@
         <span id="connection" class="connection" role="status"
           ><i></i><span>Đang kết nối</span></span
         >
-        <details class="project-menu">
-          <summary>Menu</summary>
-          <div class="project-menu-panel">
+        <div class="project-menu">
+          <button class="menu-toggle" type="button" aria-label="Mở menu" aria-haspopup="dialog" aria-controls="project-drawer"></button>
+          <dialog id="project-drawer" class="project-menu-panel" aria-label="Menu dự án">
+            <button class="menu-close" type="button" aria-label="Đóng menu" autofocus>×</button>
             <strong>DA3 · Khí Quyển</strong>
             <p>Theo dõi và dự báo PM2.5 tại Bắc Kinh.</p>
             <p class="project-account">Tài khoản · Khách</p>
@@ -34,8 +35,8 @@
             <a href="#stations">Mạng lưới trạm</a>
             <a href="#models">Đánh giá mô hình</a>
             <a class="end-guest" href="login/index.html" data-end-guest>Thoát chế độ khách</a>
-          </div>
-        </details>
+          </dialog>
+        </div>
       </div>
     </header>
     <main class="frame">
