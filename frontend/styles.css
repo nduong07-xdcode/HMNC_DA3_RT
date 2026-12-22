@@ -25,6 +25,23 @@ body {
 .dashboard {
   min-width: 760px;
 }
+@media (max-width: 759px) {
+  .dashboard .bar {
+    width: 96vw;
+    margin-left: 2vw;
+    flex-wrap: wrap;
+    gap: 8px;
+    padding-block: 10px;
+  }
+  .dashboard .bar nav {
+    order: 1;
+    width: 100%;
+    justify-content: space-between;
+  }
+  .dashboard .bar nav a { padding: 7px 4px; }
+  .dashboard .bar .connection { order: 2; margin-left: 0; }
+  .dashboard .project-menu { margin-left: auto; }
+}
 a {
   color: inherit;
   text-decoration: none;
@@ -772,4 +789,64 @@ footer b {
     animation: none !important;
     transition: none !important;
   }
+}
+
+.project-menu {
+  --project-surface: var(--card);
+  --project-border: var(--line);
+  --project-ink: var(--ink);
+  --project-muted: var(--muted);
+  --project-accent: var(--accent);
+}
+
+.project-menu { position: relative; flex: none; justify-self: end; font-size: .875rem; }
+.project-menu summary {
+  cursor: pointer;
+  white-space: nowrap;
+  color: var(--project-accent);
+  padding: .5rem .7rem;
+  border: 1px solid var(--project-border);
+  border-radius: .6rem;
+  font-weight: 700;
+}
+.project-menu-panel {
+  position: absolute;
+  z-index: 10;
+  inset-inline-end: 0;
+  top: calc(100% + .45rem);
+  box-sizing: border-box;
+  width: min(18rem, calc(100vw - 2rem));
+  padding: .85rem;
+  border: 1px solid var(--project-border);
+  border-radius: .8rem;
+  background: var(--project-surface);
+  color: var(--project-ink);
+  box-shadow: 0 12px 30px rgb(0 0 0 / 18%);
+}
+.project-menu-panel p { margin: .15rem 0; color: var(--project-muted); line-height: 1.45; }
+.project-menu-panel .project-account {
+  margin-block: .65rem;
+  padding: .55rem 0;
+  border-block: 1px solid var(--project-border);
+  color: var(--project-ink);
+}
+.project-menu .project-menu-panel :is(a, button) {
+  display: block;
+  width: 100%;
+  padding: .4rem .25rem;
+  border: 0;
+  background: transparent;
+  color: var(--project-ink);
+  text-align: start;
+  font: inherit;
+}
+.project-menu .project-menu-panel :is(a, button):hover {
+  color: var(--project-accent);
+  text-decoration: underline;
+}
+.project-menu .project-menu-panel .end-guest {
+  border-top: 1px solid var(--project-border);
+  margin-top: .45rem;
+  padding-top: .65rem;
+  color: var(--project-accent);
 }
