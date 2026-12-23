@@ -1,0 +1,59 @@
+:root {
+  color-scheme: light dark;
+  font-family: system-ui, sans-serif;
+}
+
+body {
+  display: grid;
+  min-height: 100dvh;
+  margin: 0;
+  place-items: center;
+  background: light-dark(#eef3f4, #121e21);
+  color: light-dark(#17282d, #e7f0f2);
+}
+
+main {
+  box-sizing: border-box;
+  width: min(28rem, calc(100% - 2rem));
+  padding: clamp(1.25rem, 5vw, 2rem);
+  border: 1px solid light-dark(#c6d7d9, #416065);
+  border-radius: 1rem;
+  background: light-dark(white, #1b2a2e);
+  overflow-wrap: anywhere;
+}
+
+h1 { margin: 0 0 1rem; }
+h2 { font-size: 1.125rem; }
+
+form:not([hidden]) {
+  display: grid;
+  gap: .625rem;
+}
+
+button, input {
+  box-sizing: border-box;
+  padding: .75rem;
+  border: 1px solid light-dark(#627e82, #86a3a8);
+  border-radius: .5rem;
+  font: inherit;
+}
+
+button {
+  background: #07665e;
+  color: white;
+  cursor: pointer;
+}
+
+button.secondary {
+  background: transparent;
+  color: inherit;
+}
+
+button:disabled {
+  opacity: .65;
+  cursor: wait;
+}
+
+form button, #sign-out { margin-top: .5rem; }
+.actions { display: flex; gap: .625rem; flex-wrap: wrap; }
+:focus-visible { outline: 3px solid light-dark(#2159a7, #91c3ff); outline-offset: 2px; }
