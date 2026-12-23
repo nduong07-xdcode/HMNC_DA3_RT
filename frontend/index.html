@@ -9,7 +9,8 @@
     <script src="login/access.js"></script>
     <link rel="stylesheet" href="styles.css" />
     <script type="module" src="app.js"></script>
-  </head>
+    <link rel="stylesheet" href="welcome.css">
+</head>
   <body class="dashboard">
     <header>
       <div class="frame bar">
@@ -250,5 +251,23 @@
         ></span
       >
     </footer>
-  </body>
+    <dialog class="welcome-dialog" id="welcomeDialog" aria-labelledby="welcomeTitle" aria-describedby="welcomeIntro welcomeNotice">
+    <form method="dialog">
+      <button class="welcome-close" type="submit" aria-label="Đóng lời chào">&times;</button>
+      <div class="welcome-content">
+        <img class="welcome-logo" src="images/LogoND.png" alt="Logo ND" width="68" height="68">
+        <p class="welcome-kicker">Chất lượng không khí Bắc Kinh</p>
+        <h2 id="welcomeTitle">Chào mừng đến với <span>Khí Quyển</span></h2>
+        <p id="welcomeIntro">Theo dõi nồng độ bụi mịn PM2.5 tại các trạm ở Bắc Kinh và so sánh dự báo cho giờ tiếp theo.</p>
+        <p class="welcome-notice" id="welcomeNotice">
+          Hãy nhấn <b>Tiếp tục</b> để xem dữ liệu quan trắc và dự báo.
+          Nếu gặp vấn đề, hãy liên hệ quản trị viên qua <a href="mailto:dngduong102@gmail.com">dngduong102@gmail.com</a>.
+        </p>
+      </div>
+      <div class="welcome-footer">
+        <button type="submit" autofocus>Tiếp tục</button>
+      </div>
+    </form>
+  </dialog>
+</body>
 </html>
