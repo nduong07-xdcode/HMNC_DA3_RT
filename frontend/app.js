@@ -337,6 +337,7 @@ async function refresh() {
     $("model").value = model;
     $("model-detail").value = model;
     last = payload;
+    void saveForecast(payload);
     render();
   } catch {
     if (request !== controller) return;
@@ -353,6 +354,23 @@ async function refresh() {
     if (request === controller) timer = setTimeout(refresh, 4000);
   }
 }
+let previousForecast = "";
+async function saveForecast(data) {
+  const forecast = data.forecasts?.find(row => row.station === station);
+  if (!forecast || forecast.predicted_pm25 == null) return;
+  const entry = {station, model, forecast_time: forecast.forecast_time, pm25: forecast.predicted_pm25};
+  const key = JSON.stringify(entry);
+  if (previousForecast === key) return;
+  previousForecast = key;
+  try {
+    const store = await window.accountHistory;
+    if (store) await store.append([entry]);
+  } catch {
+    previousForecast = "";
+    notice("Không lưu được lịch sử dự báo.");
+  }
+}
+
 function changeSelection() {
   last = null;
   render();
