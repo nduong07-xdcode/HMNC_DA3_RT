@@ -6,9 +6,9 @@
     <meta name="theme-color" content="#f5f7f5" />
     <title>Khí Quyển · Chất lượng không khí Bắc Kinh</title>
     <link rel="icon" href="assets/mark.svg" />
-    <script src="login/access.js?v=history-1"></script>
-    <link rel="stylesheet" href="styles.css" />
-    <script type="module" src="app.js?v=history-1"></script>
+    <script src="login/access.js?v=history-2"></script>
+    <link rel="stylesheet" href="styles.css?v=history-2" />
+    <script type="module" src="app.js?v=history-2"></script>
     <link rel="stylesheet" href="welcome.css">
 </head>
   <body class="dashboard">
@@ -35,11 +35,38 @@
             <a href="#overview">Tổng quan</a>
             <a href="#stations">Mạng lưới trạm</a>
             <a href="#models">Đánh giá mô hình</a>
+            <a id="recent-history" href="#forecast-history" aria-haspopup="dialog" hidden>Lịch sử dự báo</a>
             <a class="end-guest" href="login/index.html" data-end-guest>Thoát chế độ khách</a>
           </dialog>
         </div>
       </div>
     </header>
+    <dialog id="forecast-history" aria-labelledby="history-title">
+      <div class="history-heading">
+        <span class="history-mark" data-icon="wind"></span>
+        <div>
+          <h2 id="history-title">Lịch sử dự báo</h2>
+          <small>PM2.5 · Giờ Bắc Kinh</small>
+        </div>
+        <button id="history-close" aria-label="Đóng lịch sử" autofocus>×</button>
+      </div>
+      <div class="history-scroll" tabindex="0">
+        <p id="history-message" role="status"></p>
+        <ul id="history-rows"></ul>
+      </div>
+      <div class="history-actions">
+        <span id="history-count"></span>
+        <button id="history-clear" disabled>Xóa lịch sử</button>
+      </div>
+    </dialog>
+    <template id="history-row">
+      <li>
+        <div><strong></strong><small></small></div>
+        <div>Giờ dự báo<time></time></div>
+        <div>Đã lưu<time></time></div>
+        <div><b></b> µg/m³</div>
+      </li>
+    </template>
     <main class="frame">
       <section class="hero" aria-label="Quan trắc tại Bắc Kinh">
         <div>

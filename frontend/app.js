@@ -436,3 +436,83 @@ window.addEventListener("hashchange", () => {
 showPage();
 render();
 refresh();
+
+
+function setupForecastHistory(store) {
+  if (!store) return;
+  const link = $("recent-history");
+  const panel = $("forecast-history");
+  const list = $("history-rows");
+  const clear = $("history-clear");
+  const message = $("history-message");
+  const count = $("history-count");
+  const dateFormat = new Intl.DateTimeFormat("vi-VN", {
+    dateStyle: "short", timeStyle: "short", timeZone: "Asia/Shanghai",
+  });
+
+  function setTime(element, value) {
+    const date = new Date(value);
+    if (!value || !Number.isFinite(date.getTime())) {
+      element.textContent = "—";
+      return;
+    }
+    element.dateTime = date.toISOString();
+    element.textContent = dateFormat.format(date);
+  }
+
+  function renderRows(rows) {
+    list.replaceChildren();
+    list.parentElement.scrollTop = 0;
+    message.hidden = rows.length > 0;
+    message.textContent = "Chưa có dự báo nào được lưu.";
+    count.textContent = rows.length ? rows.length + " dự báo gần nhất" : "";
+    clear.disabled = !rows.length;
+    for (const { payload, created_at } of rows) {
+      const row = $("history-row").content.cloneNode(true);
+      row.querySelector("strong").textContent = payload.station || "—";
+      row.querySelector("small").textContent = modelNames[payload.model] || payload.model;
+      const [forecast, saved] = row.querySelectorAll("time");
+      setTime(forecast, payload.forecast_time);
+      setTime(saved, created_at);
+      row.querySelector("b").textContent = fmt(payload.pm25);
+      list.append(row);
+    }
+  }
+
+  link.hidden = false;
+  $("history-close").onclick = () => panel.close();
+  panel.onclose = () => document.querySelector(".menu-toggle").focus();
+  let request = 0;
+  link.onclick = async event => {
+    event.preventDefault();
+    event.stopPropagation();
+    $("project-drawer").close();
+    const current = ++request;
+    renderRows([]);
+    message.textContent = "Đang tải lịch sử…";
+    panel.showModal();
+    try {
+      const rows = await store.list();
+      if (current === request) renderRows(rows);
+    } catch {
+      if (current === request) message.textContent = "Không tải được lịch sử. Hãy mở lại để thử lại.";
+    }
+  };
+  clear.onclick = async () => {
+    if (!confirm("Xóa toàn bộ lịch sử dự báo của bạn trong DA3?")) return;
+    clear.disabled = true;
+    try {
+      await store.clear();
+      request++;
+      renderRows([]);
+    } catch {
+      clear.disabled = false;
+      message.hidden = false;
+      message.textContent = "Không xóa được lịch sử. Hãy thử lại.";
+    }
+  };
+}
+
+window.accountHistory.then(setupForecastHistory, () => {
+  // The access script handles expired sessions.
+});
