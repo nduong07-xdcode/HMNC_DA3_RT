@@ -66,25 +66,67 @@ async function render() {
   consent.hidden = false;
 }
 
+const toggleMode = document.getElementById("toggle-mode");
+const repeat = document.getElementById("repeat-password");
+let registering = false;
+
+function setMode(signUp) {
+  registering = signUp;
+  document.querySelector("h1").textContent = signUp ? "Tạo tài khoản HMNC" : "Đăng nhập HMNC";
+  submit.textContent = signUp ? "Đăng ký" : "Đăng nhập";
+  toggleMode.textContent = signUp ? "Quay lại đăng nhập" : "Đăng ký tài khoản";
+  password.value = repeat.value = "";
+  password.autocomplete = signUp ? "new-password" : "current-password";
+  password.minLength = signUp ? 8 : 0;
+  repeat.labels[0].hidden = repeat.hidden = repeat.disabled = !signUp;
+  repeat.required = signUp;
+  status.textContent = signUp ? "Dùng chung cho DA1–DA4. Mật khẩu cần ít nhất 8 ký tự." : "";
+}
+
+toggleMode.addEventListener("click", () => setMode(!registering));
+
 form.addEventListener("submit", async (event) => {
   event.preventDefault();
-  submit.disabled = true;
+  if (registering && password.value !== repeat.value) {
+    status.textContent = "Hai mật khẩu chưa khớp. Hãy nhập lại.";
+    repeat.focus();
+    return;
+  }
+  submit.disabled = toggleMode.disabled = true;
+  const credentials = {
+    email: document.getElementById("email").value.trim(),
+    password: password.value,
+  };
   try {
-    const { error } = await supabase.auth.signInWithPassword({
-      email: document.getElementById("email").value.trim(),
-      password: password.value,
-    });
-    password.value = "";
+    const { data, error } = registering
+      ? await supabase.auth.signUp(credentials)
+      : await supabase.auth.signInWithPassword(credentials);
+    password.value = repeat.value = "";
     if (error) {
-      status.textContent = "Không thể đăng nhập. Hãy kiểm tra email, mật khẩu và trạng thái tài khoản.";
+      const messages = {
+        weak_password: "Mật khẩu chưa đủ mạnh. Hãy thử mật khẩu dài hơn.",
+        over_email_send_rate_limit: "Đã đạt giới hạn gửi thư. Vui lòng thử lại sau.",
+        email_address_not_authorized: "Hệ thống chưa thể gửi thư xác nhận tới địa chỉ này. Hãy liên hệ quản trị viên.",
+        email_not_confirmed: "Vui lòng xác nhận email trước khi đăng nhập.",
+        user_already_exists: "Tài khoản đã tồn tại. Hãy chuyển sang đăng nhập.",
+      };
+      status.textContent = messages[error.code] || (registering
+        ? "Không thể đăng ký. Hãy kiểm tra email và thử lại."
+        : "Không thể đăng nhập. Hãy kiểm tra email và mật khẩu.");
       return;
     }
+    if (registering && !data.session) {
+      setMode(false);
+      status.textContent = "Kiểm tra hộp thư và thư rác. Mở liên kết xác nhận, rồi quay lại đây để đăng nhập. Nếu đã có tài khoản, bạn có thể đăng nhập ngay.";
+      return;
+    }
+    setMode(false);
     await render();
   } catch {
-    password.value = "";
-    status.textContent = "Không thể hoàn tất đăng nhập. Vui lòng thử lại.";
+    password.value = repeat.value = "";
+    status.textContent = "Không thể hoàn tất yêu cầu. Vui lòng thử lại.";
   } finally {
-    submit.disabled = false;
+    submit.disabled = toggleMode.disabled = false;
   }
 });
 
@@ -130,9 +172,20 @@ signOut.addEventListener("click", async () => {
 try {
   const { createClient } = await import("https://esm.sh/@supabase/supabase-js@2.121.0?bundle");
   supabase = createClient(supabaseUrl, publishableKey, {
-    auth: { storageKey: "hmnc-sso-central", detectSessionInUrl: false },
+    auth: { storageKey: "hmnc-sso-central", flowType: "pkce", detectSessionInUrl: false },
   });
-  await render();
+  const params = new URLSearchParams(location.search);
+  const code = params.get("code");
+  if (!authorizationId && (code || params.has("error") || location.hash.includes("error="))) {
+    history.replaceState(null, "", location.pathname);
+    const result = code ? await supabase.auth.exchangeCodeForSession(code) : null;
+    await render();
+    status.textContent = result?.data?.session
+      ? "Đã xác nhận email. Hãy quay lại dự án và chọn Đăng nhập qua HMNC SSO."
+      : "Hãy thử đăng nhập nếu đã xác nhận email. Nếu liên kết hết hạn, hãy đăng ký lại.";
+  } else {
+    await render();
+  }
 } catch {
   status.textContent = "Không thể mở trang đăng nhập. Vui lòng thử lại.";
 }

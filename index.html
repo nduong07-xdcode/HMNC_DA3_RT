@@ -6,7 +6,7 @@
     <meta name="referrer" content="no-referrer">
     <title>Đăng nhập HMNC</title>
     <link rel="stylesheet" href="style.css">
-    <script type="module" src="auth.mjs"></script>
+    <script type="module" src="auth.mjs?v=signup-1"></script>
   </head>
   <body>
     <main>
@@ -18,7 +18,10 @@
         <input id="email" type="email" autocomplete="username" required>
         <label for="password">Mật khẩu</label>
         <input id="password" type="password" autocomplete="current-password" required>
+        <label for="repeat-password" hidden>Nhập lại mật khẩu</label>
+        <input id="repeat-password" type="password" autocomplete="new-password" disabled hidden>
         <button type="submit">Đăng nhập</button>
+        <button type="button" class="secondary" id="toggle-mode">Đăng ký tài khoản</button>
       </form>
       <section id="consent" hidden aria-labelledby="request">
         <h2 id="request"></h2>
