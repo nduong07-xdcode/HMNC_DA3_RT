@@ -28,4 +28,15 @@ Có thể phục vụ trang SSO từ workspace bằng `python -m http.server 809
 3. Dùng một cửa sổ riêng tư để kiểm tra lối vào khách trên từng app.
 4. Đăng xuất khỏi một app để xóa phiên trên app đó. Để xóa phiên đăng nhập trung tâm, mở trang HMNC SSO và bấm **Đăng xuất phiên trung tâm**. Các app đã có phiên riêng cần được đăng xuất riêng.
 
-Các API dự báo và tính năng lưu cục bộ vẫn theo mô hình khách hiện tại. Việc lưu lịch sử hoặc yêu thích vào Supabase theo tài khoản cần tích hợp dữ liệu và chính sách riêng.
+## Lịch sử tài khoản
+
+[history.sql](./history.sql) tạo bốn bảng trong HMNC_DND. Mỗi bảng giới hạn quyền theo auth.uid() và client_id của OAuth. Khi thay client, cập nhật cả chính sách trong PostgreSQL và cấu hình ứng dụng.
+
+| Bảng | Nội dung |
+| --- | --- |
+| da1_history | Dự đoán Iris thủ công và theo tệp |
+| da2_history | Nhãn dự đoán, độ tin cậy, nguồn và kernel |
+| da3_history | Dự báo PM2.5 theo trạm, mô hình và thời điểm |
+| da4_history | Phim đã mở trang chi tiết |
+
+Ứng dụng hiển thị tối đa 100 bản ghi gần nhất. Xóa lịch sử áp dụng cho toàn bộ bản ghi của người dùng trong dự án đó. Dữ liệu cũ của khách và danh sách yêu thích MovieMatch vẫn ở trình duyệt.
